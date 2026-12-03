@@ -61,6 +61,8 @@ async function registerStatic(app: FastifyInstance, staticDir: string | null): P
     await app.register(fastifyStatic, {
       root: staticDir,
       wildcard: false,
+      // web build writes .br/.gz copies (scripts/compress-dist.cjs).
+      preCompressed: true,
       setHeaders(res, filePath) {
         const rel = path.relative(staticDir, filePath);
         if (rel.startsWith('assets' + path.sep)) {

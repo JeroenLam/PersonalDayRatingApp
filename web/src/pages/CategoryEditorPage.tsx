@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useId, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CATEGORY_KINDS, type Category, type CategoryKind } from '@shared/types';
-import { NAME_MAX, PLACEHOLDER_MAX, RATING_DEFAULT_MAX, RATING_DEFAULT_MIN } from '@shared/validation';
+import { NAME_MAX, PLACEHOLDER_MAX, RATING_DEFAULT_MAX, RATING_DEFAULT_MIN } from '@shared/fields';
 import { api } from '../api/client';
 import { Confirm } from '../components/Confirm';
 import { Icon } from '../components/Icon';

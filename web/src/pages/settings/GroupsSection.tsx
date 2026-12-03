@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { CategoryGroup } from '@shared/types';
-import { GROUP_NAME_MAX } from '@shared/validation';
+import { GROUP_NAME_MAX } from '@shared/fields';
 import { api } from '../../api/client';
 import { Confirm } from '../../components/Confirm';
 import { Icon } from '../../components/Icon';

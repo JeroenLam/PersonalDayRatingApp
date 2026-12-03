@@ -1,15 +1,9 @@
 import { z } from 'zod';
 import { CATEGORY_KINDS, type Category, type CategoryKind, type EntryValue } from './types';
 import { isValidDate } from './dates';
+import { NAME_MAX, PLACEHOLDER_MAX, TEXT_MAX, RATING_DEFAULT_MIN, RATING_DEFAULT_MAX, RATING_LIMIT, PASSWORD_MIN, ICON_RE, GROUP_NAME_MAX } from './fields';
 
-export const NAME_MAX = 60;
-export const PLACEHOLDER_MAX = 200;
-export const TEXT_MAX = 10_000;
-export const RATING_DEFAULT_MIN = 1;
-export const RATING_DEFAULT_MAX = 10;
-export const RATING_LIMIT = 1000;
-export const PASSWORD_MIN = 8;
-export const ICON_RE = /^mdi-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export { NAME_MAX, PLACEHOLDER_MAX, TEXT_MAX, RATING_DEFAULT_MIN, RATING_DEFAULT_MAX, RATING_LIMIT, PASSWORD_MIN, ICON_RE, GROUP_NAME_MAX, fieldTitle } from './fields';
 
 const ratingBound = z.number().int().min(-RATING_LIMIT).max(RATING_LIMIT);
 
@@ -39,7 +33,6 @@ export const categoryOrderSchema = z.object({
   ids: z.array(z.number().int().positive()).min(1),
 });
 
-export const GROUP_NAME_MAX = 40;
 
 export const groupCreateSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(GROUP_NAME_MAX),
@@ -112,11 +105,3 @@ export function validateValue(category: Pick<Category, 'kind' | 'minValue' | 'ma
   }
 }
 
-/** Header shown above a category's field. Reflecting text categories read "Reflection <title>". */
-export function fieldTitle(category: Category, all: readonly Category[]): string {
-  if (category.kind === 'text' && category.reflectsCategoryId !== null) {
-    const source = all.find((c) => c.id === category.reflectsCategoryId);
-    if (source) return `Reflection ${source.name}`;
-  }
-  return category.name;
-}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Category, CategoryGroup } from '@shared/types';
-import { fieldTitle } from '@shared/validation';
+import { fieldTitle } from '@shared/fields';
 import { api } from '../../api/client';
 import { Icon } from '../../components/Icon';
 import { useCategories } from '../../state/categories';

@@ -775,8 +775,8 @@ textarea {
 
 .group-card,
 .fields .group-card {
-  grid-column: 1 / -1;
   display: grid;
+  align-content: start;
   gap: 12px;
 }
 

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ratingColor } from '@shared/colors';
 import { isValidDate } from '@shared/dates';
 import type { Category, DaySummary } from '@shared/types';
-import { fieldTitle } from '@shared/validation';
+import { fieldTitle } from '@shared/fields';
 import { api } from '../api/client';
 import { Icon } from '../components/Icon';
 import { formatLongDate } from '../lib/format';

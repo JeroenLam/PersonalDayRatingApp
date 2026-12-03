@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { Category, EntryValue, Reflection } from '@shared/types';
-import { fieldTitle } from '@shared/validation';
+import { fieldTitle } from '@shared/fields';
 import { formatShortDate } from '../lib/format';
 import { Icon } from './Icon';
 import { RatingInput, TextInput } from './inputs';

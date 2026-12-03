@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { dismissIosHint, shouldShowIosHint } from '../lib/pwa';
 import { Icon } from '../components/Icon';
@@ -75,7 +75,9 @@ export function AppShell({ items = NAV_ITEMS }: { items?: NavItem[] }) {
             </button>
           </div>
         )}
-        <Outlet />
+        <Suspense fallback={<div className="page" aria-busy="true" />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

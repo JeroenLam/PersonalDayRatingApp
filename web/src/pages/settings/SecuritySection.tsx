@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { SettingsResponse } from '@shared/types';
-import { PASSWORD_MIN } from '@shared/validation';
+import { PASSWORD_MIN } from '@shared/fields';
 import { api, ApiError, UNAUTHORIZED_EVENT } from '../../api/client';
 import { Icon } from '../../components/Icon';
 
