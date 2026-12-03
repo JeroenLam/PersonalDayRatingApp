@@ -331,9 +331,10 @@ Size: S = under half a day, M = about a day, L = two to three days.
 - Middleware requiring a session on all `/api` routes except auth and health.
 - Acceptance: test matrix of routes returns 401 without a session.
 
-**#25 HTTPS for VPN access** (M)
-- `docker-compose.proxy.yml` with Caddy serving HTTPS with a certificate for a configured host name. Approach depends on open question 1 (Tailscale certificates, or a local CA with the root installed on the phone).
-- Acceptance: the PWA installs from the HTTPS address on Android and iOS over the VPN.
+**#25 Reverse proxy support for HTTPS over WireGuard** (S)
+- HTTPS is the responsibility of the user's own reverse proxy. The app honours `X-Forwarded-*` headers when `TRUST_PROXY` is set, and marks cookies Secure when the request arrived over HTTPS.
+- README documents example configurations (Caddy and nginx) and the `docker-compose.proxy.yml` example with Caddy.
+- Acceptance: behind a proxy, the cookie is Secure and the PWA installs from the HTTPS address over the VPN.
 
 ### Stage 7: Export
 
@@ -412,10 +413,8 @@ Size: S = under half a day, M = about a day, L = two to three days.
 
 ## 9. Open questions
 
-The plan depends on the open questions in `docs/REQUIREMENTS.md` section 9:
+Decided (see `docs/REQUIREMENTS.md` section 9): WireGuard with the user's own reverse
+proxy for HTTPS (#25); the env password is only the initial password (#23); any filled-in
+field makes a day filled in (#36, #37).
 
-- Q1 (VPN type): decides #25 and how HTTPS is provided. Needed before Stage 6.
-- Q2 (password change): affects #23.
-- Q3 (filled-in definition): affects #36 and #37.
-- Q4 (tracking start date): affects #36 and #37.
-- Q5 (starter categories): affects #8.
+Still open, defaults used: tracking start date behaviour (#36) and the starter categories (#8).

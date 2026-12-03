@@ -1,7 +1,7 @@
 # Day Rater Diary: Requirements
 
-Status: Draft v0.2. Answers from the owner are incorporated. Remaining open
-questions are in section 9. Defaults chosen without an answer are marked
+Status: v0.3. Answers from the owner are incorporated. Decisions and remaining
+open questions are in section 9. Defaults chosen without an answer are marked
 **[ASSUMPTION]**.
 
 ## 1. Purpose
@@ -108,7 +108,7 @@ The single user (the owner of the host) uses the app:
 | ID | Requirement |
 |----|-------------|
 | FR-S1 | A summary page shows whether every day since the tracking start date has been filled in. |
-| FR-S2 | A day is **filled in** when at least one value is recorded for it. **[ASSUMPTION]** |
+| FR-S2 | A day is **filled in** when at least one value of any kind is recorded for it. Not every category needs a value every day. |
 | FR-S3 | The tracking start date is a setting, defaulting to the date of the first recorded value. Days before it are not counted as missing. Today and future days are not counted as missing. |
 | FR-S4 | The summary lists the missing days (count and dates), each linking to that day's editor. |
 | FR-S5 | A month calendar shows each day of the selected month. The user selects one property (a rating or boolean category) to highlight by. Text categories cannot be selected. |
@@ -159,7 +159,7 @@ The single user (the owner of the host) uses the app:
 | NFR-6 | **Browser support:** current versions of Chrome, Edge, Firefox, Safari (desktop and iOS). |
 | NFR-7 | **Maintainability:** typed code (TypeScript), automated unit tests for the API and data layer, end-to-end tests for the core flows. |
 | NFR-8 | **Backups:** the database is a single file, so a consistent copy can be taken with SQLite's online backup, documented in the README. |
-| NFR-9 | **Transport security:** the app is served over HTTPS to every device other than the host itself, because PWA install requires a secure context. Plain HTTP is accepted only on localhost. |
+| NFR-9 | **Transport security:** the app is served over HTTPS to every device other than the host itself, because PWA install requires a secure context. HTTPS is terminated by the user's reverse proxy; the app container serves HTTP on the internal network only. |
 
 ## 6. Constraints and decisions
 
@@ -225,18 +225,19 @@ schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)
 
 A boolean "not recorded" is the absence of a row. A row with `bool_value = 0` is "no".
 
-## 9. Open questions
+## 9. Decisions and open questions
 
-1. **Which VPN?** WireGuard, Tailscale, OpenVPN, or a router's built-in VPN? The answer
-   decides how HTTPS is provided to the phone, which PWA install needs. Options include
-   Tailscale-issued certificates, or a local certificate authority whose root certificate
-   is installed on the phone. [Assumed until answered: a local-CA Caddy setup.]
-2. **Password change in the app.** Is it fine that after the first change in the app,
-   `DIARY_PASSWORD` is no longer used, and the stored password is what counts?
-   [Assumed: yes.]
-3. **"Filled in" definition.** Does a day with only a text value (e.g. only goals)
-   count as filled in? [Assumed: yes, any recorded value counts.]
-4. **Tracking start date.** Default to the first recorded value and editable in Settings.
-   Is that acceptable? [Assumed: yes.]
-5. **Starter categories.** Do the examples in FR-C11 match what you want to start with?
-   Should the reflection example be linked to the goals example by default?
+### Decided
+1. **VPN and HTTPS:** the user reaches home through a WireGuard VPN. HTTPS is handled by a
+   reverse proxy that the user runs in front of the app. The app itself serves plain HTTP
+   inside the trusted network and trusts the proxy's forwarded headers (`TRUST_PROXY`).
+2. **Password change in the app:** after the first change in the app, `DIARY_PASSWORD` is
+   no longer used; the stored hash is what counts.
+3. **"Filled in" definition:** a day is filled in when any field has a value. Not every
+   category needs a value every day.
+
+### Still open (defaults used)
+4. **Tracking start date.** Defaults to the first recorded value and is editable in
+   Settings.
+5. **Starter categories.** The examples in FR-C11 are seeded, with "Reflection" linked to
+   "Goals for tomorrow". They can be edited or deleted.
