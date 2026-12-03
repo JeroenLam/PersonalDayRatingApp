@@ -63,6 +63,8 @@ export interface SummaryResponse {
   filledDays: number;
   /** Newest first. */
   missingDates: string[];
+  /** Whether today already has a value (today never counts as missing). */
+  todayFilled: boolean;
 }
 
 export interface ValuePoint {
