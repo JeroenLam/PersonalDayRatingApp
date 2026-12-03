@@ -1,0 +1,39 @@
+# Day Rater Diary behind Caddy, which terminates HTTPS.
+#
+#   DIARY_HOST=diary.home.example.com docker compose -f docker-compose.proxy.yml up -d --build
+#
+# Caddy gets a certificate automatically when DIARY_HOST is reachable from the
+# internet on port 80/443. For a LAN/VPN-only host, use a DNS-challenge build of
+# Caddy or your own certificate (see the Caddy docs), or put `tls internal` in
+# the Caddyfile and trust Caddy's root certificate on your phone.
+services:
+  diary:
+    build: .
+    image: day-rater-diary:latest
+    restart: unless-stopped
+    environment:
+      DIARY_PASSWORD: ${DIARY_PASSWORD:-}
+      DIARY_RESET_PASSWORD: ${DIARY_RESET_PASSWORD:-false}
+      TRUST_PROXY: "true"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - diary-data:/data
+    # No published ports: only Caddy can reach the app.
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DIARY_HOST: ${DIARY_HOST:?Set DIARY_HOST to the app's host name}
+    command: caddy reverse-proxy --from ${DIARY_HOST} --to diary:8080
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      - diary
+
+volumes:
+  diary-data:
+  caddy-data:

@@ -1,10 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
+import fastifyCookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
 import type { Config } from './config';
 import type { Db } from './db/database';
 import { registerErrorHandler } from './errors';
+import { authRoutes } from './routes/auth';
 import { categoryRoutes } from './routes/categories';
 import { dayRoutes } from './routes/days';
 import { groupRoutes } from './routes/groups';
@@ -30,13 +32,21 @@ export async function buildApp({ config, db }: AppOptions): Promise<FastifyInsta
     },
   });
   registerErrorHandler(app);
+  await app.register(fastifyCookie);
+  // Defence in depth: the app sets no third-party content.
+  app.addHook('onSend', async (_req, reply) => {
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('Referrer-Policy', 'no-referrer');
+    reply.header('X-Frame-Options', 'DENY');
+  });
+  authRoutes(app, db);
 
   app.get('/api/health', async () => ({ status: 'ok' }));
   categoryRoutes(app, db);
   groupRoutes(app, db);
   dayRoutes(app, db);
   summaryRoutes(app, db);
-  if (config.testApi) testingRoutes(app, db);
+  if (config.testApi) testingRoutes(app, db, config);
 
   await registerStatic(app, config.staticDir);
   return app;

@@ -3,13 +3,20 @@ import { buildApp } from './app';
 import { loadConfig } from './config';
 import { migrate, openDatabase } from './db/database';
 import { seedIfEmpty } from './seed';
+import { initPassword } from './services/auth';
 
 const config = loadConfig();
 const db = openDatabase(path.join(config.dataDir, 'diary.db'));
 const applied = migrate(db);
 const seeded = config.seed && seedIfEmpty(db);
 
+const passwordState = await initPassword(db, config.initialPassword, config.resetPassword);
+
 const app = await buildApp({ config, db });
+if (passwordState === 'set') app.log.info('Password set from DIARY_PASSWORD');
+if (passwordState === 'reset') app.log.warn('Password reset from DIARY_PASSWORD; all sessions were signed out');
+if (passwordState === 'missing') app.log.error('No password configured: set DIARY_PASSWORD and restart to be able to log in');
+if (config.resetPassword) app.log.warn('DIARY_RESET_PASSWORD is set: unset it so the password is not reset on every start');
 if (applied.length) app.log.info(`Applied migrations: ${applied.join(', ')}`);
 if (seeded) app.log.info('Seeded starter categories');
 

@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, login, test } from './fixtures';
 
 test('serves a valid web app manifest with installable icons', async ({ request }) => {
   const res = await request.get('/manifest.webmanifest');
@@ -48,6 +48,7 @@ test('shows the Add to Home Screen hint on iOS until dismissed', async ({ browse
     viewport: { width: 390, height: 844 },
   });
   const page = await context.newPage();
+  await login(page.request);
   await page.goto('/');
   const hint = page.getByRole('note');
   await expect(hint).toContainText('Add to Home Screen');

@@ -138,7 +138,7 @@ Exit criteria:
 Issues: #23, #24, #25
 
 Exit criteria:
-- `DIARY_PASSWORD` seeds the initial password on first start; it is stored as an argon2id hash.
+- `DIARY_PASSWORD` seeds the initial password on first start; it is stored as a salted scrypt hash.
 - Sessions do not expire; logout and password change invalidate them.
 - Password change in the app works and invalidates all sessions.
 - All API routes except login and health require a session (test covers unauthenticated access).

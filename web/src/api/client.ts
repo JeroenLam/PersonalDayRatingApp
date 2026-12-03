@@ -42,7 +42,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const text = await res.text();
   const data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
   if (!res.ok) {
-    if (res.status === 401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    if (res.status === 401 && data.error === 'unauthorized') window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     throw new ApiError(
       res.status,
       String(data.error ?? 'error'),

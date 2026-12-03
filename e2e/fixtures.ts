@@ -1,11 +1,23 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { E2E_PASSWORD } from '../playwright.config';
 
-/** Every test starts from freshly seeded data. */
-export const test = base.extend<{ resetData: void }>({
+/** Log in through the API; the session cookie lands in the context's cookie jar. */
+export async function login(request: APIRequestContext): Promise<void> {
+  const res = await request.post('/api/auth/login', { data: { password: E2E_PASSWORD } });
+  expect(res.ok()).toBe(true);
+}
+
+/**
+ * Every test starts from freshly seeded data and logged in. Tests that check
+ * the login itself opt out with `test.use({ loggedIn: false })`.
+ */
+export const test = base.extend<{ resetData: void; loggedIn: boolean }>({
+  loggedIn: [true, { option: true }],
   resetData: [
-    async ({ request }, use) => {
+    async ({ request, page, loggedIn }, use) => {
       const res = await request.post('/api/test/reset');
       expect(res.ok()).toBe(true);
+      if (loggedIn) await Promise.all([login(request), login(page.request)]);
       await use();
     },
     { auto: true },

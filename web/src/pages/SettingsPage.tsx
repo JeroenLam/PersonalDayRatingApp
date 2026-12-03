@@ -1,6 +1,7 @@
 import { CategoriesSection } from './settings/CategoriesSection';
 import { AppearanceSection } from './settings/AppearanceSection';
 import { GroupsSection } from './settings/GroupsSection';
+import { SecuritySection } from './settings/SecuritySection';
 
 export function SettingsPage() {
   return (
@@ -9,6 +10,7 @@ export function SettingsPage() {
       <CategoriesSection />
       <GroupsSection />
       <AppearanceSection />
+      <SecuritySection />
     </div>
   );
 }

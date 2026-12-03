@@ -1268,3 +1268,30 @@ textarea {
 .install-hint span {
   flex: 1;
 }
+
+/* ---- Login ---- */
+.login-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+.login-card {
+  width: min(100%, 24rem);
+  display: grid;
+  gap: 1rem;
+}
+.login-card h1 {
+  font-size: 1.4rem;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.settings-section form.card h3 {
+  margin: 0 0 0.5rem;
+}
+.settings-section form.card {
+  display: grid;
+  gap: 12px;
+}

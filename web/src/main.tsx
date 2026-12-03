@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import '@mdi/font/css/materialdesignicons.css';
 import './styles.css';
 import { App } from './App';
+import { AuthGate } from './auth/AuthGate';
 import { registerServiceWorker } from './lib/pwa';
 
 registerServiceWorker();
@@ -11,7 +12,9 @@ registerServiceWorker();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <AuthGate>
+        <App />
+      </AuthGate>
     </BrowserRouter>
   </StrictMode>,
 );

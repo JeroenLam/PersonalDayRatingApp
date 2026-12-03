@@ -11,6 +11,30 @@ written as `YYYY-MM-DD`. Errors have the shape
 | 404 | `not_found` | Unknown id or route |
 | 409 | `name_taken`, `confirmation_required`, `category_archived` | Conflict with current data |
 | 429 | `too_many_attempts` | Login rate limit hit |
+| 503 | `not_configured` | No password stored yet: set `DIARY_PASSWORD` and restart |
+
+## Authentication
+
+Every endpoint except health, `GET /api/auth/status` and `POST /api/auth/login`
+needs the `diary_session` cookie and answers `401 unauthorized` without it.
+
+The cookie is HTTP-only and `SameSite=Strict`. It is marked `Secure` when the
+request came in over HTTPS (with `TRUST_PROXY=true`, the proxy's
+`X-Forwarded-Proto` header counts). It lasts 400 days, the most browsers allow,
+and is renewed at most once a day while the app is used, so an active session
+never runs out. The server stores only a SHA-256 hash of the token.
+
+| Method and path | Body | Result |
+|---|---|---|
+| `GET /api/auth/status` | | `{ authenticated, passwordConfigured }` |
+| `POST /api/auth/login` | `{ password }` | Sets the cookie. `401 wrong_password`; after 5 failures in a minute from one IP, `429 too_many_attempts` |
+| `POST /api/auth/logout` | | Ends this session and clears the cookie |
+| `POST /api/auth/password` | `{ currentPassword, newPassword }` (new: at least 8 characters) | Ends **all** sessions, then signs this device in again with a new cookie. `400 wrong_password` if the current password is wrong. From then on `DIARY_PASSWORD` is ignored |
+
+On start, `DIARY_PASSWORD` is stored as the password only when none is stored
+yet. With `DIARY_RESET_PASSWORD=true` it overwrites the stored password and
+signs out every session (for a forgotten password; unset it afterwards).
+`GET /api/settings` reports `passwordSource`: `env` or `app`.
 
 ## Health
 

@@ -16,6 +16,53 @@ docker compose up -d --build
 ```
 
 The app listens on port 8080. Data is stored in the `diary-data` volume.
+Open it and log in with `DIARY_PASSWORD`. You can change the password under
+Settings → Security; after that the variable is no longer used.
+
+### Environment variables
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DIARY_PASSWORD` | (none) | Initial password, stored as a hash on first start |
+| `DIARY_RESET_PASSWORD` | `false` | `true` overwrites the stored password with `DIARY_PASSWORD` and signs out all devices. Use it once if you forget the password, then set it back |
+| `TRUST_PROXY` | `false` | Set to `true` behind a reverse proxy, so the app sees the real client IP and HTTPS |
+| `DIARY_PORT` | `8080` | Host port in `docker-compose.yml` |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. Diary content is never logged |
+
+### HTTPS with a reverse proxy
+
+A phone only installs the app over HTTPS, and the login cookie is only marked
+`Secure` over HTTPS. The app itself speaks plain HTTP; put it behind your
+reverse proxy and reach it from home or over WireGuard.
+
+1. Give the app a host name that resolves on your LAN and VPN (for example
+   `diary.home.example.com`) and a certificate your phone trusts (for example
+   from Let's Encrypt with a DNS challenge, which works without opening ports).
+2. Set `TRUST_PROXY=true`.
+3. Do not publish port 8080 beyond the proxy.
+
+[`docker-compose.proxy.yml`](docker-compose.proxy.yml) is a ready example with
+Caddy:
+
+```sh
+DIARY_HOST=diary.home.example.com docker compose -f docker-compose.proxy.yml up -d --build
+```
+
+With nginx, the essential part is:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name diary.home.example.com;
+    # ssl_certificate ... ; ssl_certificate_key ... ;
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
 
 ## Development
 

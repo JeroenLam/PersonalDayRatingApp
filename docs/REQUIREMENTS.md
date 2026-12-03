@@ -126,7 +126,7 @@ The single user (the owner of the host) uses the app:
 |----|-------------|
 | FR-A1 | The app requires a single-user login. The initial password is taken from the environment variable `DIARY_PASSWORD`. It is used as the password until the user changes it in the app. |
 | FR-A2 | The login does not expire. The session stays valid on the device until the user logs out or the password is changed. |
-| FR-A3 | The password is stored only as a salted hash (argon2id). The environment variable is not stored in plain text in the database. |
+| FR-A3 | The password is stored only as a salted hash (scrypt from Node's built-in crypto, so the image needs no native modules). The environment variable is not stored in plain text in the database. |
 | FR-A4 | All API calls except login and the app shell require a valid session. |
 | FR-A5 | The user can change the password in the app. Changing it invalidates all existing sessions. |
 
@@ -182,7 +182,7 @@ The single user (the owner of the host) uses the app:
 | Frontend | React, Vite, React Router | Common, well-supported PWA tooling. |
 | UI | Component library with responsive layout (e.g. Mantine or MUI), MDI icons via `@mdi/font` (self-hosted) | Touch-friendly inputs. |
 | PWA | `vite-plugin-pwa` (Workbox) | Standard manifest and service worker generation. |
-| Auth | Password hash with `argon2`, long-lived session cookie (HTTP-only, SameSite=Strict, Secure over HTTPS) | Simple, single user. |
+| Auth | Password hash with scrypt (`node:crypto`), long-lived session cookie (HTTP-only, SameSite=Strict, Secure over HTTPS) | Simple, single user. |
 | Tests | Vitest (unit), Playwright (end-to-end, phone and desktop viewports) | Matches the stack. |
 | Packaging | Multi-stage Dockerfile, `docker-compose.yml` with a named volume | Matches NFR-2. |
 
