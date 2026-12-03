@@ -1,0 +1,71 @@
+# API reference
+
+All endpoints are JSON over HTTP under `/api`. Dates are local calendar dates
+written as `YYYY-MM-DD`. Errors have the shape
+`{ "error": "<code>", "message": "<human readable>" }` with a 4xx or 5xx status.
+
+| Status | `error` code | Meaning |
+|--------|--------------|---------|
+| 400 | `validation_error` | Invalid input; `message` says which field |
+| 401 | `unauthorized` | Not logged in |
+| 404 | `not_found` | Unknown id or route |
+| 409 | `name_taken`, `confirmation_required`, `category_archived` | Conflict with current data |
+| 429 | `too_many_attempts` | Login rate limit hit |
+
+## Health
+
+`GET /api/health` → `{ "status": "ok" }`. Never requires a login.
+
+## Categories
+
+A category:
+
+```json
+{
+  "id": 1, "name": "Day score", "icon": "mdi-emoticon-happy-outline",
+  "kind": "rating", "minValue": 1, "maxValue": 10,
+  "placeholder": null, "reflectsCategoryId": null,
+  "sortOrder": 0, "archived": false,
+  "createdAt": "2026-12-03T20:00:00.000Z", "updatedAt": "2026-12-03T20:00:00.000Z"
+}
+```
+
+- `kind` is `rating`, `boolean` or `text` and cannot change after creation.
+- Ratings are whole numbers between `minValue` and `maxValue` (default 1 to 10).
+- Text categories may have `placeholder` (example text) and `reflectsCategoryId`
+  (another text category; the field then shows that category's value from the
+  previous day and is titled `Reflection <title>`).
+- Names are unique among active categories, ignoring case.
+
+| Method and path | Body / query | Result |
+|-----------------|--------------|--------|
+| `GET /api/categories` | `?includeArchived=true` | Categories in display order |
+| `GET /api/categories/:id` | | One category |
+| `POST /api/categories` | `{ name, icon, kind, minValue?, maxValue?, placeholder?, reflectsCategoryId? }` | 201 with the category |
+| `PATCH /api/categories/:id` | Any of `name, icon, minValue, maxValue, placeholder, reflectsCategoryId` | `{ category, outOfRangeCount }` |
+| `GET /api/categories/:id/usage` | `?min=&max=` to preview a new range | `{ valueCount, outOfRangeCount }` |
+| `POST /api/categories/:id/archive` | | The category |
+| `POST /api/categories/:id/restore` | | The category (409 `name_taken` if an active one has its name) |
+| `DELETE /api/categories/:id` | `?confirm=true` required when values exist | `{ deletedValues }` or 409 `confirmation_required` with `valueCount` |
+| `PUT /api/categories/order` | `{ ids: [3, 1, 2] }` | All categories; listed ids first, the rest keep their order |
+
+Narrowing a rating range never deletes values; values outside the new range are
+kept and counted in `outOfRangeCount`.
+
+## Days and values
+
+| Method and path | Body / query | Result |
+|-----------------|--------------|--------|
+| `GET /api/days/:date` | | `{ date, values, reflections }` |
+| `PUT /api/days/:date/values/:categoryId` | `{ value }` | `{ date, categoryId, value }` |
+| `GET /api/days` | `?from=&to=&categoryId=&before=&limit=` | `{ days: [{ date, values }], nextBefore }` |
+| `GET /api/values` | `?categoryId=&from=&to=` | `{ categoryId, from, to, points: [{ date, value }] }` |
+
+- `values` in a day is keyed by category id and contains every active category;
+  `null` means not recorded. For booleans, `false` ("no") is different from `null`.
+- `reflections` is keyed by the id of each reflecting category:
+  `{ date: <previous day>, value: <text or null> }`.
+- `PUT` with `value: null` (or empty text) clears the value. Writing to an archived
+  category returns 409 `category_archived`.
+- `GET /api/days` lists days that have at least one value for an active category,
+  newest first. Pass `nextBefore` as `before` to fetch the next page.

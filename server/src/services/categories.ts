@@ -1,0 +1,218 @@
+import type { Category, CategoryKind, CategoryUsage } from '@shared/types';
+import {
+  resolveKindFields,
+  type CategoryCreateInput,
+  type CategoryUpdateInput,
+} from '@shared/validation';
+import { nowIso, transaction, type Db } from '../db/database';
+import { badRequest, conflict, notFound } from '../errors';
+
+interface CategoryRow {
+  id: number;
+  name: string;
+  icon: string;
+  kind: CategoryKind;
+  min_value: number | null;
+  max_value: number | null;
+  placeholder: string | null;
+  reflects_category_id: number | null;
+  sort_order: number;
+  archived_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+function toCategory(row: CategoryRow): Category {
+  return {
+    id: row.id,
+    name: row.name,
+    icon: row.icon,
+    kind: row.kind,
+    minValue: row.min_value,
+    maxValue: row.max_value,
+    placeholder: row.placeholder,
+    reflectsCategoryId: row.reflects_category_id,
+    sortOrder: row.sort_order,
+    archived: row.archived_at !== null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function listCategories(db: Db, opts: { includeArchived?: boolean } = {}): Category[] {
+  const where = opts.includeArchived ? '' : 'WHERE archived_at IS NULL';
+  const rows = db.prepare(`SELECT * FROM category ${where} ORDER BY sort_order, id`).all() as unknown as CategoryRow[];
+  return rows.map(toCategory);
+}
+
+export function findCategory(db: Db, id: number): Category | null {
+  const row = db.prepare('SELECT * FROM category WHERE id = ?').get(id) as CategoryRow | undefined;
+  return row ? toCategory(row) : null;
+}
+
+export function getCategory(db: Db, id: number): Category {
+  const category = findCategory(db, id);
+  if (!category) throw notFound('Category');
+  return category;
+}
+
+function assertNameFree(db: Db, name: string, exceptId?: number): void {
+  const row = db
+    .prepare('SELECT id FROM category WHERE lower(name) = lower(?) AND archived_at IS NULL AND id IS NOT ?')
+    .get(name, exceptId ?? null);
+  if (row) throw conflict('name_taken', `A category named "${name}" already exists`);
+}
+
+function assertReflectionTarget(db: Db, targetId: number | null, selfId?: number): void {
+  if (targetId === null) return;
+  if (targetId === selfId) throw badRequest('A category cannot reflect on itself');
+  const target = findCategory(db, targetId);
+  if (!target) throw badRequest('The linked category does not exist');
+  if (target.kind !== 'text') throw badRequest('A reflection can only link to a text category');
+}
+
+export function createCategory(db: Db, input: CategoryCreateInput): Category {
+  const resolved = resolveKindFields(input.kind, input);
+  if (!resolved.ok) throw badRequest(resolved.message);
+  const { fields } = resolved;
+  return transaction(db, () => {
+    assertNameFree(db, input.name);
+    assertReflectionTarget(db, fields.reflectsCategoryId);
+    const { next } = db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS next FROM category').get() as {
+      next: number;
+    };
+    const now = nowIso();
+    const result = db
+      .prepare(
+        `INSERT INTO category (name, icon, kind, min_value, max_value, placeholder, reflects_category_id,
+           sort_order, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        input.name,
+        input.icon,
+        input.kind,
+        fields.minValue,
+        fields.maxValue,
+        fields.placeholder,
+        fields.reflectsCategoryId,
+        next,
+        now,
+        now,
+      );
+    return getCategory(db, Number(result.lastInsertRowid));
+  });
+}
+
+/** Count of stored values, and of rating values outside [min, max]. */
+export function categoryUsage(db: Db, id: number, range?: { min: number; max: number }): CategoryUsage {
+  const category = getCategory(db, id);
+  const { count } = db.prepare('SELECT COUNT(*) AS count FROM entry_value WHERE category_id = ?').get(id) as {
+    count: number;
+  };
+  let outOfRangeCount = 0;
+  if (category.kind === 'rating') {
+    const min = range?.min ?? category.minValue!;
+    const max = range?.max ?? category.maxValue!;
+    outOfRangeCount = (
+      db
+        .prepare('SELECT COUNT(*) AS count FROM entry_value WHERE category_id = ? AND (num_value < ? OR num_value > ?)')
+        .get(id, min, max) as { count: number }
+    ).count;
+  }
+  return { valueCount: count, outOfRangeCount };
+}
+
+export function updateCategory(
+  db: Db,
+  id: number,
+  input: CategoryUpdateInput,
+): { category: Category; outOfRangeCount: number } {
+  return transaction(db, () => {
+    const current = getCategory(db, id);
+    const kindInput = {
+      minValue: input.minValue !== undefined ? input.minValue : current.minValue,
+      maxValue: input.maxValue !== undefined ? input.maxValue : current.maxValue,
+      placeholder: input.placeholder !== undefined ? input.placeholder : current.placeholder,
+      reflectsCategoryId: input.reflectsCategoryId !== undefined ? input.reflectsCategoryId : current.reflectsCategoryId,
+    };
+    if (current.kind !== 'rating' && (input.minValue != null || input.maxValue != null)) {
+      throw badRequest('Only rating categories have a range');
+    }
+    if (current.kind !== 'text' && (input.placeholder != null || input.reflectsCategoryId != null)) {
+      throw badRequest('Only text categories have example text or a reflection link');
+    }
+    const resolved = resolveKindFields(current.kind, kindInput);
+    if (!resolved.ok) throw badRequest(resolved.message);
+    const { fields } = resolved;
+
+    const name = input.name ?? current.name;
+    if (!current.archived && name.toLowerCase() !== current.name.toLowerCase()) assertNameFree(db, name, id);
+    if (fields.reflectsCategoryId !== current.reflectsCategoryId) assertReflectionTarget(db, fields.reflectsCategoryId, id);
+
+    db.prepare(
+      `UPDATE category SET name = ?, icon = ?, min_value = ?, max_value = ?, placeholder = ?,
+         reflects_category_id = ?, updated_at = ? WHERE id = ?`,
+    ).run(
+      name,
+      input.icon ?? current.icon,
+      fields.minValue,
+      fields.maxValue,
+      fields.placeholder,
+      fields.reflectsCategoryId,
+      nowIso(),
+      id,
+    );
+    const category = getCategory(db, id);
+    const outOfRangeCount = category.kind === 'rating' ? categoryUsage(db, id).outOfRangeCount : 0;
+    return { category, outOfRangeCount };
+  });
+}
+
+export function archiveCategory(db: Db, id: number): Category {
+  getCategory(db, id);
+  db.prepare('UPDATE category SET archived_at = COALESCE(archived_at, ?), updated_at = ? WHERE id = ?').run(
+    nowIso(),
+    nowIso(),
+    id,
+  );
+  return getCategory(db, id);
+}
+
+export function restoreCategory(db: Db, id: number): Category {
+  return transaction(db, () => {
+    const category = getCategory(db, id);
+    if (!category.archived) return category;
+    assertNameFree(db, category.name, id);
+    db.prepare('UPDATE category SET archived_at = NULL, updated_at = ? WHERE id = ?').run(nowIso(), id);
+    return getCategory(db, id);
+  });
+}
+
+/** Delete a category. When it has values, `confirm` must be true; the values are deleted with it. */
+export function deleteCategory(db: Db, id: number, confirm: boolean): { deletedValues: number } {
+  return transaction(db, () => {
+    const { valueCount } = categoryUsage(db, id);
+    if (valueCount > 0 && !confirm) {
+      throw conflict('confirmation_required', `This category has ${valueCount} recorded values`, { valueCount });
+    }
+    db.prepare('DELETE FROM category WHERE id = ?').run(id);
+    // Remove days that no longer hold any value.
+    db.prepare('DELETE FROM day WHERE date NOT IN (SELECT DISTINCT date FROM entry_value)').run();
+    return { deletedValues: valueCount };
+  });
+}
+
+/** Reorder: listed ids come first in the given order, the rest keep their relative order. */
+export function reorderCategories(db: Db, ids: number[]): Category[] {
+  return transaction(db, () => {
+    const all = listCategories(db, { includeArchived: true });
+    const known = new Set(all.map((c) => c.id));
+    if (new Set(ids).size !== ids.length) throw badRequest('Duplicate ids in order');
+    for (const id of ids) if (!known.has(id)) throw notFound(`Category ${id}`);
+    const rest = all.filter((c) => !ids.includes(c.id)).map((c) => c.id);
+    const update = db.prepare('UPDATE category SET sort_order = ? WHERE id = ?');
+    [...ids, ...rest].forEach((id, index) => update.run(index, id));
+    return listCategories(db, { includeArchived: true });
+  });
+}

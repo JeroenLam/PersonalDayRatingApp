@@ -1,12 +1,22 @@
+import path from 'node:path';
 import { buildApp } from './app';
 import { loadConfig } from './config';
+import { migrate, openDatabase } from './db/database';
+import { seedIfEmpty } from './seed';
 
 const config = loadConfig();
-const app = await buildApp({ config });
+const db = openDatabase(path.join(config.dataDir, 'diary.db'));
+const applied = migrate(db);
+const seeded = config.seed && seedIfEmpty(db);
+
+const app = await buildApp({ config, db });
+if (applied.length) app.log.info(`Applied migrations: ${applied.join(', ')}`);
+if (seeded) app.log.info('Seeded starter categories');
 
 const shutdown = async (signal: string) => {
   app.log.info(`Received ${signal}, shutting down`);
   await app.close();
+  db.close();
   process.exit(0);
 };
 process.on('SIGINT', () => void shutdown('SIGINT'));

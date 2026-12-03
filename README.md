@@ -6,7 +6,7 @@ on your phone. Track daily ratings (day score, sleep score), yes/no properties
 each with its own Material Design icon. All data stays in a SQLite file on your
 own server.
 
-See [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) and [`docs/PLAN.md`](docs/PLAN.md).
+See [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md), [`docs/PLAN.md`](docs/PLAN.md) and the [API reference](docs/API.md).
 
 ## Quick start (Docker)
 

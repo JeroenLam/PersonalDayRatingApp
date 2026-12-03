@@ -13,6 +13,7 @@ export default defineConfig({
         test: {
           name: 'node',
           environment: 'node',
+          execArgv: ['--disable-warning=ExperimentalWarning'],
           include: ['shared/test/**/*.test.ts', 'server/test/**/*.test.ts'],
         },
       },

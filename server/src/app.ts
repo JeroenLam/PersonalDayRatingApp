@@ -3,26 +3,34 @@ import path from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import type { Config } from './config';
+import type { Db } from './db/database';
+import { registerErrorHandler } from './errors';
+import { categoryRoutes } from './routes/categories';
+import { dayRoutes } from './routes/days';
 
 export interface AppOptions {
   config: Config;
+  db: Db;
 }
 
 /** Build the Fastify app. Kept separate from `server.ts` so tests can use `inject`. */
-export async function buildApp({ config }: AppOptions): Promise<FastifyInstance> {
+export async function buildApp({ config, db }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({
     trustProxy: config.trustProxy,
     logger: {
       level: config.logLevel,
-      // Never log bodies or headers: entries are sensitive.
+      // Never log bodies, headers or query strings: entries are sensitive.
       serializers: {
         req: (req) => ({ method: req.method, url: req.url.split('?')[0] }),
         res: (res) => ({ statusCode: res.statusCode }),
       },
     },
   });
+  registerErrorHandler(app);
 
   app.get('/api/health', async () => ({ status: 'ok' }));
+  categoryRoutes(app, db);
+  dayRoutes(app, db);
 
   await registerStatic(app, config.staticDir);
   return app;

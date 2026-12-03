@@ -1,0 +1,110 @@
+/** Types shared by the API server and the web client. */
+
+export const CATEGORY_KINDS = ['rating', 'boolean', 'text'] as const;
+export type CategoryKind = (typeof CATEGORY_KINDS)[number];
+
+export interface Category {
+  id: number;
+  name: string;
+  /** MDI icon name, e.g. `mdi-sleep`. */
+  icon: string;
+  kind: CategoryKind;
+  /** Rating only. */
+  minValue: number | null;
+  /** Rating only. */
+  maxValue: number | null;
+  /** Text only: example text shown in the empty field. */
+  placeholder: string | null;
+  /** Text only: the text category this one reflects on (previous day's value). */
+  reflectsCategoryId: number | null;
+  sortOrder: number;
+  archived: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A recorded value. `null` means "not recorded". */
+export type EntryValue = number | boolean | string | null;
+export type RecordedValue = Exclude<EntryValue, null>;
+
+export interface Reflection {
+  /** The date the reflected value belongs to (the previous day). */
+  date: string;
+  value: string | null;
+}
+
+export interface DayResponse {
+  date: string;
+  /** Keyed by category id, for every active category. */
+  values: Record<string, EntryValue>;
+  /** Keyed by the id of each active reflecting category. */
+  reflections: Record<string, Reflection>;
+}
+
+export interface DaySummary {
+  date: string;
+  /** Only recorded values, keyed by category id. */
+  values: Record<string, RecordedValue>;
+}
+
+export interface HistoryResponse {
+  days: DaySummary[];
+  /** Pass as `before` to fetch the next (older) page, or null when done. */
+  nextBefore: string | null;
+}
+
+export interface SummaryResponse {
+  trackingStartDate: string | null;
+  /** True when no start date was set and the first recorded day is used. */
+  trackingStartIsDefault: boolean;
+  today: string;
+  /** Days from the start date up to and including yesterday. */
+  countedDays: number;
+  filledDays: number;
+  /** Newest first. */
+  missingDates: string[];
+}
+
+export interface ValuePoint {
+  date: string;
+  value: RecordedValue;
+}
+
+export interface ValuesResponse {
+  categoryId: number;
+  from: string;
+  to: string;
+  points: ValuePoint[];
+}
+
+export interface PeriodAverage {
+  days: number;
+  average: number | null;
+  count: number;
+}
+
+export interface StatsResponse {
+  today: string;
+  averages: { categoryId: number; periods: PeriodAverage[] }[];
+}
+
+export interface CategoryUsage {
+  valueCount: number;
+  /** Rating only: values outside the (proposed) range. */
+  outOfRangeCount: number;
+}
+
+export interface SettingsResponse {
+  trackingStartDate: string | null;
+  passwordSource: 'env' | 'app' | null;
+}
+
+export interface AuthStatus {
+  authenticated: boolean;
+  passwordConfigured: boolean;
+}
+
+export interface ApiError {
+  error: string;
+  message: string;
+}
