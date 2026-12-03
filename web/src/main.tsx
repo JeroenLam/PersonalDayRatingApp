@@ -4,6 +4,9 @@ import { BrowserRouter } from 'react-router-dom';
 import '@mdi/font/css/materialdesignicons.css';
 import './styles.css';
 import { App } from './App';
+import { registerServiceWorker } from './lib/pwa';
+
+registerServiceWorker();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { dismissIosHint, shouldShowIosHint } from '../lib/pwa';
 import { Icon } from '../components/Icon';
 
 export interface NavItem {
@@ -20,6 +22,7 @@ export const NAV_ITEMS: NavItem[] = [
 /** Bottom navigation on phones, a navigation rail on tablets and desktops. */
 export function AppShell({ items = NAV_ITEMS }: { items?: NavItem[] }) {
   const { pathname } = useLocation();
+  const [iosHint, setIosHint] = useState(shouldShowIosHint);
   const isActive = (item: NavItem) =>
     item.to === '/'
       ? pathname === '/' || !!item.match?.some((m) => pathname.startsWith(m))
@@ -53,6 +56,25 @@ export function AppShell({ items = NAV_ITEMS }: { items?: NavItem[] }) {
         </ul>
       </nav>
       <main id="main" className="main" tabIndex={-1}>
+        {iosHint && (
+          <div className="banner info install-hint" role="note">
+            <Icon name="mdi-cellphone-arrow-down" />
+            <span>
+              Install this app: tap <Icon name="mdi-export-variant" label="Share" /> and then “Add to Home Screen”.
+            </span>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Dismiss"
+              onClick={() => {
+                dismissIosHint();
+                setIosHint(false);
+              }}
+            >
+              <Icon name="mdi-close" />
+            </button>
+          </div>
+        )}
         <Outlet />
       </main>
     </div>
