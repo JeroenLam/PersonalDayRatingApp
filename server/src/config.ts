@@ -16,6 +16,8 @@ export interface Config {
   /** Seed starter categories into an empty database. */
   seed: boolean;
   logLevel: string;
+  /** Enables POST /api/test/reset for end-to-end tests. Never enable in production. */
+  testApi: boolean;
 }
 
 function bool(value: string | undefined, fallback: boolean): boolean {
@@ -36,5 +38,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     trustProxy: bool(env.TRUST_PROXY, false),
     seed: bool(env.SEED_STARTER_CATEGORIES, true),
     logLevel: env.LOG_LEVEL ?? 'info',
+    testApi: bool(env.E2E_TEST_API, false),
   };
 }

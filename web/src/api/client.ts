@@ -1,0 +1,100 @@
+import type {
+  AuthStatus,
+  Category,
+  CategoryUsage,
+  DayResponse,
+  EntryValue,
+  HistoryResponse,
+  SettingsResponse,
+  StatsResponse,
+  SummaryResponse,
+  ValuesResponse,
+} from '@shared/types';
+import type { CategoryCreateInput, CategoryUpdateInput } from '@shared/validation';
+
+/** Fired on any 401 so the app can show the login screen. */
+export const UNAUTHORIZED_EVENT = 'diary:unauthorized';
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly body: Record<string, unknown> = {},
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method,
+      credentials: 'same-origin',
+      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError(0, 'network_error', 'Cannot reach the server');
+  }
+  const text = await res.text();
+  const data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  if (!res.ok) {
+    if (res.status === 401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    throw new ApiError(
+      res.status,
+      String(data.error ?? 'error'),
+      String(data.message ?? `Request failed (${res.status})`),
+      data,
+    );
+  }
+  return data as T;
+}
+
+const qs = (params: Record<string, string | number | boolean | undefined | null>) => {
+  const entries = Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '');
+  return entries.length ? '?' + new URLSearchParams(entries.map(([k, v]) => [k, String(v)])).toString() : '';
+};
+
+export const api = {
+  // Auth
+  authStatus: () => request<AuthStatus>('GET', '/api/auth/status'),
+  login: (password: string) => request<AuthStatus>('POST', '/api/auth/login', { password }),
+  logout: () => request<{ ok: true }>('POST', '/api/auth/logout'),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<{ ok: true }>('POST', '/api/auth/password', { currentPassword, newPassword }),
+
+  // Categories
+  categories: () => request<Category[]>('GET', '/api/categories?includeArchived=true'),
+  createCategory: (input: CategoryCreateInput) => request<Category>('POST', '/api/categories', input),
+  updateCategory: (id: number, input: CategoryUpdateInput) =>
+    request<{ category: Category; outOfRangeCount: number }>('PATCH', `/api/categories/${id}`, input),
+  categoryUsage: (id: number, range?: { min: number; max: number }) =>
+    request<CategoryUsage>('GET', `/api/categories/${id}/usage${qs({ min: range?.min, max: range?.max })}`),
+  archiveCategory: (id: number) => request<Category>('POST', `/api/categories/${id}/archive`),
+  restoreCategory: (id: number) => request<Category>('POST', `/api/categories/${id}/restore`),
+  deleteCategory: (id: number, confirm = false) =>
+    request<{ deletedValues: number }>('DELETE', `/api/categories/${id}${qs({ confirm: confirm || undefined })}`),
+  reorderCategories: (ids: number[]) => request<Category[]>('PUT', '/api/categories/order', { ids }),
+
+  // Days
+  day: (date: string) => request<DayResponse>('GET', `/api/days/${date}`),
+  setValue: (date: string, categoryId: number, value: EntryValue) =>
+    request<{ date: string; categoryId: number; value: EntryValue }>(
+      'PUT',
+      `/api/days/${date}/values/${categoryId}`,
+      { value },
+    ),
+  history: (q: { from?: string; to?: string; categoryId?: number; before?: string; limit?: number } = {}) =>
+    request<HistoryResponse>('GET', `/api/days${qs(q)}`),
+  values: (categoryId: number, from: string, to: string) =>
+    request<ValuesResponse>('GET', `/api/values${qs({ categoryId, from, to })}`),
+
+  // Summary, settings, stats
+  summary: (today: string) => request<SummaryResponse>('GET', `/api/summary${qs({ today })}`),
+  settings: () => request<SettingsResponse>('GET', '/api/settings'),
+  setTrackingStart: (date: string | null) =>
+    request<SettingsResponse>('PUT', '/api/settings/tracking-start', { date }),
+  stats: (today: string) => request<StatsResponse>('GET', `/api/stats${qs({ today })}`),
+};

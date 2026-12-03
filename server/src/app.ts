@@ -7,6 +7,7 @@ import type { Db } from './db/database';
 import { registerErrorHandler } from './errors';
 import { categoryRoutes } from './routes/categories';
 import { dayRoutes } from './routes/days';
+import { testingRoutes } from './routes/testing';
 
 export interface AppOptions {
   config: Config;
@@ -31,6 +32,7 @@ export async function buildApp({ config, db }: AppOptions): Promise<FastifyInsta
   app.get('/api/health', async () => ({ status: 'ok' }));
   categoryRoutes(app, db);
   dayRoutes(app, db);
+  if (config.testApi) testingRoutes(app, db);
 
   await registerStatic(app, config.staticDir);
   return app;

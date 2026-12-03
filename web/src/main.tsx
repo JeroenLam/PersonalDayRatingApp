@@ -1,17 +1,14 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-
-function App() {
-  return (
-    <main>
-      <h1>Day Rater Diary</h1>
-      <p>Coming soon.</p>
-    </main>
-  );
-}
+import { BrowserRouter } from 'react-router-dom';
+import '@mdi/font/css/materialdesignicons.css';
+import './styles.css';
+import { App } from './App';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
   </StrictMode>,
 );

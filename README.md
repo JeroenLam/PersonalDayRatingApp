@@ -28,7 +28,12 @@ npm test             # unit and component tests (Vitest)
 npm run typecheck
 npm run build        # builds web/dist and server/dist
 npm start            # runs the built server, serving web/dist
+npm run e2e          # Playwright tests on phone and desktop viewports (build first)
 ```
+
+End-to-end tests start the built server on port 8199 with a throwaway database
+and the test-only reset endpoint (`E2E_TEST_API=true`, never set this in
+production).
 
 ## Project layout
 
