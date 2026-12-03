@@ -1,0 +1,18 @@
+services:
+  diary:
+    build: .
+    image: day-rater-diary:latest
+    container_name: day-rater-diary
+    restart: unless-stopped
+    ports:
+      - "${DIARY_PORT:-8080}:8080"
+    environment:
+      DIARY_PASSWORD: ${DIARY_PASSWORD:-}
+      DIARY_RESET_PASSWORD: ${DIARY_RESET_PASSWORD:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - diary-data:/data
+
+volumes:
+  diary-data:
