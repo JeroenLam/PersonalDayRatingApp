@@ -1,6 +1,6 @@
 # Day Rater Diary: Requirements
 
-Status: v0.3. Answers from the owner are incorporated. Decisions and remaining
+Status: v0.4 (adds groups and compact yes/no properties). Answers from the owner are incorporated. Decisions and remaining
 open questions are in section 9. Defaults chosen without an answer are marked
 **[ASSUMPTION]**.
 
@@ -78,6 +78,7 @@ The single user (the owner of the host) uses the app:
 | FR-C9 | Changing a rating's min or max must not silently discard existing values. Values outside the new range are shown with a warning. |
 | FR-C10 | The icon picker supports searching the MDI icon set by name and shows a preview. The chosen icon is stored by its MDI name (e.g. `mdi-sleep`). |
 | FR-C11 | The app ships with starter categories the user can edit or remove on first run (e.g. Day score, Sleep score, Was sick, Worked from home, Ate healthy, Goals for tomorrow, Reflection). **[ASSUMPTION]** |
+| FR-C13 | The user can create, rename, reorder and delete **groups** (e.g. Work, Health, Sleep). Any category can be placed in at most one group. Deleting a group ungroups its categories; no values are lost. |
 | FR-C12 | A text category may reflect on another text category. The reflecting category's header reads `Reflection <title>`, where `<title>` is the name of the linked category. The linked category must be a text category; a category cannot link to itself. |
 
 ### 4.2 Daily entries
@@ -91,6 +92,8 @@ The single user (the owner of the host) uses the app:
 | FR-E5 | Any past or future date can be opened and filled in or edited after the fact. |
 | FR-E6 | Days with no values at all are not shown as entries in History. |
 | FR-E7 | Free-text fields support multi-line input and keep line breaks. |
+| FR-E9 | Yes/no properties are shown compactly as round icon buttons with the name underneath, several per row. Tapping cycles: not recorded → yes (filled green, check badge) → no (red, cross badge, name struck through) → not recorded. |
+| FR-E10 | The day editor shows, in order: ungrouped ratings, then each group as a collapsible card (with a "+" to add a category to that group), then ungrouped yes/no properties in one card, then ungrouped text fields. Collapsed groups are remembered per device and show "n of m recorded". |
 | FR-E8 | For a reflecting text category (FR-C12), the field shows the linked category's value for the previous day as read-only text above the input, labelled with that date. If nothing was recorded, it shows "Nothing recorded for <date>". |
 
 ### 4.3 History
@@ -195,11 +198,17 @@ category(
   max_value             INTEGER,            -- rating only, default 10
   placeholder           TEXT,               -- text only: example text in empty field
   reflects_category_id  INTEGER REFERENCES category(id),  -- text only, FR-C12
+  group_id              INTEGER REFERENCES category_group(id) ON DELETE SET NULL,  -- FR-C13
   sort_order            INTEGER NOT NULL,
   archived_at           TEXT,               -- NULL when active
   created_at            TEXT NOT NULL,
   updated_at            TEXT NOT NULL,
   CHECK (reflects_category_id IS NULL OR reflects_category_id <> id)
+)
+
+category_group(
+  id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE (case-insensitive),
+  sort_order INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 )
 
 day(

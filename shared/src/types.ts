@@ -17,8 +17,19 @@ export interface Category {
   placeholder: string | null;
   /** Text only: the text category this one reflects on (previous day's value). */
   reflectsCategoryId: number | null;
+  /** The group the category is shown in, or null for ungrouped. */
+  groupId: number | null;
   sortOrder: number;
   archived: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A user-defined group of categories, shown as one collapsible card. */
+export interface CategoryGroup {
+  id: number;
+  name: string;
+  sortOrder: number;
   createdAt: string;
   updatedAt: string;
 }

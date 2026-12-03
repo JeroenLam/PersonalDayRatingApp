@@ -60,4 +60,19 @@ export const migrations: Migration[] = [
       );
     `,
   },
+  {
+    version: 2,
+    name: 'category groups',
+    sql: `
+      CREATE TABLE category_group (
+        id         INTEGER PRIMARY KEY,
+        name       TEXT NOT NULL,
+        sort_order INTEGER NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE UNIQUE INDEX category_group_name ON category_group (lower(name));
+      ALTER TABLE category ADD COLUMN group_id INTEGER REFERENCES category_group(id) ON DELETE SET NULL;
+    `,
+  },
 ];

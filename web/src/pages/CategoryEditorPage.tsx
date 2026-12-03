@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useId, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CATEGORY_KINDS, type Category, type CategoryKind } from '@shared/types';
 import { NAME_MAX, PLACEHOLDER_MAX, RATING_DEFAULT_MAX, RATING_DEFAULT_MIN } from '@shared/validation';
 import { api } from '../api/client';
@@ -23,17 +23,20 @@ interface FormState {
   max: string;
   placeholder: string;
   reflectsCategoryId: string;
+  groupId: string;
 }
 
-function initialForm(c?: Category): FormState {
+function initialForm(c?: Category, defaults: { kind?: string | null; group?: string | null } = {}): FormState {
+  const kind = CATEGORY_KINDS.find((k) => k === defaults.kind);
   return {
     name: c?.name ?? '',
     icon: c?.icon ?? 'mdi-star-outline',
-    kind: c?.kind ?? 'rating',
+    kind: c?.kind ?? kind ?? 'rating',
     min: String(c?.minValue ?? RATING_DEFAULT_MIN),
     max: String(c?.maxValue ?? RATING_DEFAULT_MAX),
     placeholder: c?.placeholder ?? '',
     reflectsCategoryId: c?.reflectsCategoryId ? String(c.reflectsCategoryId) : '',
+    groupId: c ? (c.groupId ? String(c.groupId) : '') : (defaults.group ?? ''),
   };
 }
 
@@ -46,14 +49,17 @@ type Pending =
 export function CategoryEditorPage() {
   const { id } = useParams<{ id?: string }>();
   const navigate = useNavigate();
-  const { all, loading, reload } = useCategories();
+  const [search] = useSearchParams();
+  const { all, groups, loading, reload } = useCategories();
   const existing = id ? all.find((c) => c.id === Number(id)) : undefined;
-  const [form, setForm] = useState<FormState>(() => initialForm(existing));
+  const [form, setForm] = useState<FormState>(() =>
+    initialForm(existing, { kind: search.get('kind'), group: search.get('group') }),
+  );
   const [loadedId, setLoadedId] = useState<number | null>(existing?.id ?? null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
-  const ids = { name: useId(), min: useId(), max: useId(), placeholder: useId(), reflects: useId() };
+  const ids = { name: useId(), min: useId(), max: useId(), placeholder: useId(), reflects: useId(), group: useId() };
 
   // Fill the form once the category list has loaded.
   useEffect(() => {
@@ -75,6 +81,7 @@ export function CategoryEditorPage() {
   const payload = () => ({
     name: form.name.trim(),
     icon: form.icon,
+    groupId: form.groupId ? Number(form.groupId) : null,
     ...(form.kind === 'rating' ? { minValue: min, maxValue: max } : {}),
     ...(form.kind === 'text'
       ? {
@@ -260,6 +267,24 @@ export function CategoryEditorPage() {
             </div>
           </>
         )}
+
+        <div className="form-row">
+          <label htmlFor={ids.group}>Group</label>
+          <select
+            id={ids.group}
+            className="input"
+            value={form.groupId}
+            onChange={(e) => set('groupId', e.target.value)}
+          >
+            <option value="">No group</option>
+            {groups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+          <small className="muted">Groups are managed in Settings, below the category list.</small>
+        </div>
 
         <fieldset className="form-row">
           <legend>Icon</legend>

@@ -86,37 +86,6 @@ export function RatingInput({ labelledBy, value, min, max, onChange }: RatingInp
   );
 }
 
-interface BooleanInputProps {
-  labelledBy: string;
-  value: boolean | null;
-  onChange: (value: boolean | null) => void;
-}
-
-/** Yes / No buttons. Pressing the selected one again clears it back to "not recorded". */
-export function BooleanInput({ labelledBy, value, onChange }: BooleanInputProps) {
-  return (
-    <div className="boolean-buttons" role="group" aria-labelledby={labelledBy}>
-      <button
-        type="button"
-        aria-pressed={value === true}
-        className={value === true ? 'selected yes' : ''}
-        onClick={() => onChange(value === true ? null : true)}
-      >
-        <span className="mdi mdi-check" aria-hidden="true" /> Yes
-      </button>
-      <button
-        type="button"
-        aria-pressed={value === false}
-        className={value === false ? 'selected no' : ''}
-        onClick={() => onChange(value === false ? null : false)}
-      >
-        <span className="mdi mdi-close" aria-hidden="true" /> No
-      </button>
-      {value === null && <span className="not-recorded">Not recorded</span>}
-    </div>
-  );
-}
-
 interface TextInputProps {
   labelledBy: string;
   value: string;

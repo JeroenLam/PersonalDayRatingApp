@@ -1,4 +1,4 @@
-import { expect, field, test, waitForSaves } from './fixtures';
+import { expect, field, setToggle, test, toggle, waitForSaves } from './fixtures';
 
 test('creates a category of each kind with a searched icon', async ({ page }) => {
   const external: string[] = [];
@@ -8,8 +8,8 @@ test('creates a category of each kind with a searched icon', async ({ page }) =>
 
   // Yes / No
   await page.goto('/settings');
-  await page.getByRole('link', { name: 'Add' }).click();
-  await page.getByLabel('Name').fill('Meditated');
+  await page.getByRole('link', { name: 'Add', exact: true }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Meditated');
   await page.getByText('Yes / No', { exact: true }).click();
   await page.getByLabel('Search icons').fill('meditation');
   await page.getByRole('button', { name: 'meditation', exact: true }).click();
@@ -19,22 +19,22 @@ test('creates a category of each kind with a searched icon', async ({ page }) =>
   await expect(page.getByRole('list', { name: 'Active categories' })).toContainText('Meditated');
 
   // Rating with a custom range
-  await page.getByRole('link', { name: 'Add' }).click();
-  await page.getByLabel('Name').fill('Energy');
+  await page.getByRole('link', { name: 'Add', exact: true }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Energy');
   await page.getByLabel('Lowest').fill('0');
   await page.getByLabel('Highest').fill('5');
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(page.getByRole('list', { name: 'Active categories' })).toContainText('Rating 0–5');
 
   // Text linked as a reflection
-  await page.getByRole('link', { name: 'Add' }).click();
-  await page.getByLabel('Name').fill('Wins');
+  await page.getByRole('link', { name: 'Add', exact: true }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Wins');
   await page.getByText('Text', { exact: true }).click();
   await page.getByLabel('Example text').fill('e.g. shipped a feature');
   await page.getByRole('button', { name: 'Create' }).click();
 
   await page.goto('/');
-  await expect(field(page, 'Meditated')).toBeVisible();
+  await expect(toggle(page, 'Meditated')).toBeVisible();
   await expect(field(page, 'Energy').getByRole('radio')).toHaveCount(6);
   await expect(field(page, 'Wins').getByRole('textbox')).toHaveAttribute('placeholder', 'e.g. shipped a feature');
   expect(external).toEqual([]);
@@ -42,7 +42,7 @@ test('creates a category of each kind with a searched icon', async ({ page }) =>
 
 test('rejects a duplicate name', async ({ page }) => {
   await page.goto('/settings/categories/new');
-  await page.getByLabel('Name').fill('day score');
+  await page.getByLabel('Name', { exact: true }).fill('day score');
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(page.getByRole('alert')).toContainText('already exists');
 });
@@ -63,7 +63,7 @@ test('archives and restores a category', async ({ page }) => {
   await page.getByRole('button', { name: 'Archive' }).click();
   await expect(page.getByRole('list', { name: 'Active categories' })).not.toContainText('Was sick');
   await page.goto('/');
-  await expect(field(page, 'Was sick')).toHaveCount(0);
+  await expect(toggle(page, 'Was sick')).toHaveCount(0);
 
   await page.goto('/settings');
   await page.getByText('Archived (1)').click();
@@ -74,19 +74,19 @@ test('archives and restores a category', async ({ page }) => {
 
 test('asks before deleting a category with values', async ({ page }) => {
   await page.goto('/');
-  await field(page, 'Ate healthy').getByRole('button', { name: 'Yes' }).click();
+  await setToggle(page, 'Ate healthy', 'yes');
   await waitForSaves(page);
 
   await page.goto('/settings');
   await page.getByRole('link', { name: /Ate healthy/ }).click();
-  await page.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
   const confirm = page.getByRole('alertdialog');
   await expect(confirm).toContainText('1 recorded value');
   await confirm.getByRole('button', { name: 'Cancel' }).click();
   await expect(confirm).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Delete' }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByRole('list', { name: 'Active categories' })).not.toContainText('Ate healthy');
 });
@@ -99,7 +99,7 @@ test('warns when a narrower range excludes recorded values', async ({ page }) =>
   await page.goto('/settings');
   await page.getByRole('link', { name: /Day score/ }).click();
   await page.getByLabel('Highest').fill('5');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   const confirm = page.getByRole('alertdialog');
   await expect(confirm).toContainText('1 recorded value is outside 1–5');
   await confirm.getByRole('button', { name: 'Save anyway' }).click();
@@ -108,3 +108,40 @@ test('warns when a narrower range excludes recorded values', async ({ page }) =>
   await page.goto('/day/2026-02-01');
   await expect(field(page, 'Day score')).toContainText('outside the current range');
 });
+
+test('manages groups and adds a category to a group from the day page', async ({ page }) => {
+  await page.goto('/settings');
+  await page.getByLabel('New group name').fill('Sleep');
+  await page.getByRole('button', { name: 'Add group' }).click();
+  await expect(page.getByRole('list', { name: 'Groups' })).toContainText('Sleep');
+
+  await page.getByRole('button', { name: 'Rename Work' }).click();
+  await page.getByLabel('Group name', { exact: true }).fill('Job');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Groups' })).toContainText('Job');
+
+  // "+" on the Sleep card opens the editor with the group and yes/no preselected.
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Sleep' })).toHaveCount(0); // empty groups are hidden
+  await page.goto('/settings/categories/new?kind=boolean&group=' + (await groupId(page, 'Sleep')));
+  await page.getByLabel('Name', { exact: true }).fill('Slept late');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await page.goto('/');
+  const sleep = page.getByRole('region', { name: 'Sleep', exact: true });
+  await expect(sleep.getByRole('button', { name: 'Slept late: not recorded' })).toBeVisible();
+  await sleep.getByRole('link', { name: 'Add to Sleep' }).click();
+  await expect(page.getByLabel('Group', { exact: true })).toHaveValue(String(await groupId(page, 'Sleep')));
+
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Delete Job' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete group' }).click();
+  await expect(page.getByRole('list', { name: 'Groups' })).not.toContainText('Job');
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Other', exact: true })).toContainText('Had work');
+});
+
+async function groupId(page: import('@playwright/test').Page, name: string): Promise<number> {
+  const res = await page.request.get('/api/groups');
+  const groups = (await res.json()) as { id: number; name: string }[];
+  return groups.find((g) => g.name === name)!.id;
+}

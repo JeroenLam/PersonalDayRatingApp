@@ -1,6 +1,7 @@
 import type {
   AuthStatus,
   Category,
+  CategoryGroup,
   CategoryUsage,
   DayResponse,
   EntryValue,
@@ -77,6 +78,13 @@ export const api = {
   deleteCategory: (id: number, confirm = false) =>
     request<{ deletedValues: number }>('DELETE', `/api/categories/${id}${qs({ confirm: confirm || undefined })}`),
   reorderCategories: (ids: number[]) => request<Category[]>('PUT', '/api/categories/order', { ids }),
+
+  // Groups
+  groups: () => request<CategoryGroup[]>('GET', '/api/groups'),
+  createGroup: (name: string) => request<CategoryGroup>('POST', '/api/groups', { name }),
+  renameGroup: (id: number, name: string) => request<CategoryGroup>('PATCH', `/api/groups/${id}`, { name }),
+  deleteGroup: (id: number) => request<{ ungroupedCategories: number }>('DELETE', `/api/groups/${id}`),
+  reorderGroups: (ids: number[]) => request<CategoryGroup[]>('PUT', '/api/groups/order', { ids }),
 
   // Days
   day: (date: string) => request<DayResponse>('GET', `/api/days/${date}`),

@@ -24,7 +24,7 @@ A category:
 {
   "id": 1, "name": "Day score", "icon": "mdi-emoticon-happy-outline",
   "kind": "rating", "minValue": 1, "maxValue": 10,
-  "placeholder": null, "reflectsCategoryId": null,
+  "placeholder": null, "reflectsCategoryId": null, "groupId": 2,
   "sortOrder": 0, "archived": false,
   "createdAt": "2026-12-03T20:00:00.000Z", "updatedAt": "2026-12-03T20:00:00.000Z"
 }
@@ -41,8 +41,8 @@ A category:
 |-----------------|--------------|--------|
 | `GET /api/categories` | `?includeArchived=true` | Categories in display order |
 | `GET /api/categories/:id` | | One category |
-| `POST /api/categories` | `{ name, icon, kind, minValue?, maxValue?, placeholder?, reflectsCategoryId? }` | 201 with the category |
-| `PATCH /api/categories/:id` | Any of `name, icon, minValue, maxValue, placeholder, reflectsCategoryId` | `{ category, outOfRangeCount }` |
+| `POST /api/categories` | `{ name, icon, kind, minValue?, maxValue?, placeholder?, reflectsCategoryId?, groupId? }` | 201 with the category |
+| `PATCH /api/categories/:id` | Any of `name, icon, minValue, maxValue, placeholder, reflectsCategoryId, groupId` | `{ category, outOfRangeCount }` |
 | `GET /api/categories/:id/usage` | `?min=&max=` to preview a new range | `{ valueCount, outOfRangeCount }` |
 | `POST /api/categories/:id/archive` | | The category |
 | `POST /api/categories/:id/restore` | | The category (409 `name_taken` if an active one has its name) |
@@ -51,6 +51,19 @@ A category:
 
 Narrowing a rating range never deletes values; values outside the new range are
 kept and counted in `outOfRangeCount`.
+
+## Groups
+
+A group: `{ "id": 2, "name": "Work", "sortOrder": 0, "createdAt": "...", "updatedAt": "..." }`.
+Names are unique, ignoring case, and at most 40 characters.
+
+| Method and path | Body | Result |
+|-----------------|------|--------|
+| `GET /api/groups` | | Groups in display order |
+| `POST /api/groups` | `{ name }` | 201 with the group |
+| `PATCH /api/groups/:id` | `{ name }` | The renamed group |
+| `DELETE /api/groups/:id` | | `{ ungroupedCategories }`; its categories become ungrouped |
+| `PUT /api/groups/order` | `{ ids: [...] }` | All groups; listed ids first |
 
 ## Days and values
 

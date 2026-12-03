@@ -6,7 +6,7 @@ const now = '2026-01-01T00:00:00.000Z';
 describe('migrations', () => {
   it('applies pending migrations once', () => {
     const db = openDatabase(':memory:');
-    expect(migrate(db)).toEqual([1]);
+    expect(migrate(db)).toEqual([1, 2]);
     expect(migrate(db)).toEqual([]);
   });
 

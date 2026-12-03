@@ -1,51 +1,7 @@
-import { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { BooleanInput, RatingInput, TextInput } from '../src/components/inputs';
-
-function StatefulBoolean({ initial = null as boolean | null, spy = (_: boolean | null) => {} }) {
-  const [value, setValue] = useState<boolean | null>(initial);
-  return (
-    <>
-      <span id="lbl">Was sick</span>
-      <BooleanInput
-        labelledBy="lbl"
-        value={value}
-        onChange={(v) => {
-          spy(v);
-          setValue(v);
-        }}
-      />
-    </>
-  );
-}
-
-describe('BooleanInput', () => {
-  it('moves between not recorded, yes and no', async () => {
-    const spy = vi.fn();
-    render(<StatefulBoolean spy={spy} />);
-    expect(screen.getByText('Not recorded')).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Yes' }));
-    expect(spy).toHaveBeenLastCalledWith(true);
-    expect(screen.getByRole('button', { name: 'Yes' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByText('Not recorded')).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('button', { name: 'No' }));
-    expect(spy).toHaveBeenLastCalledWith(false);
-    expect(screen.getByRole('button', { name: 'No' })).toHaveAttribute('aria-pressed', 'true');
-
-    await userEvent.click(screen.getByRole('button', { name: 'No' }));
-    expect(spy).toHaveBeenLastCalledWith(null);
-    expect(screen.getByText('Not recorded')).toBeInTheDocument();
-  });
-
-  it('is labelled by the category title', () => {
-    render(<StatefulBoolean />);
-    expect(screen.getByRole('group', { name: 'Was sick' })).toBeInTheDocument();
-  });
-});
+import { RatingInput, TextInput } from '../src/components/inputs';
 
 describe('RatingInput', () => {
   it('shows one button per step and reports clicks', async () => {

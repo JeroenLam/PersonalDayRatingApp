@@ -76,6 +76,7 @@ const cat = (over: Partial<Category>): Category => ({
   maxValue: 10,
   placeholder: null,
   reflectsCategoryId: null,
+  groupId: null,
   sortOrder: 0,
   archived: false,
   createdAt: '',

@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { addDays, isValidDate } from '@shared/dates';
-import type { DayResponse } from '@shared/types';
+import type { DayResponse, EntryValue } from '@shared/types';
 import { api } from '../api/client';
+import { BooleanGrid } from '../components/BooleanToggle';
 import { CategoryField } from '../components/CategoryField';
+import { GroupCard } from '../components/GroupCard';
+import { buildDayLayout, loadCollapsed, saveCollapsed } from '../lib/dayLayout';
 import { Icon } from '../components/Icon';
 import { formatLongDate, relativeDay } from '../lib/format';
 import { useToday } from '../lib/useToday';
@@ -15,7 +18,23 @@ export function DayPage() {
   const today = useToday();
   const date = params.date ?? today;
   const navigate = useNavigate();
-  const { active, all, loading: categoriesLoading, error: categoriesError } = useCategories();
+  const { active, all, groups, loading: categoriesLoading, error: categoriesError } = useCategories();
+  const sections = useMemo(() => buildDayLayout(active, groups), [active, groups]);
+  const [collapsed, setCollapsed] = useState(loadCollapsed);
+  // Keep the loaded day in step with saved values (used for collapsed-group summaries).
+  const onSaved = useCallback(
+    (categoryId: number, value: EntryValue) =>
+      setDay((d) => (d && d.date === date ? { ...d, values: { ...d.values, [categoryId]: value } } : d)),
+    [date],
+  );
+  const toggleCollapsed = (key: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      saveCollapsed(next);
+      return next;
+    });
   const [day, setDay] = useState<DayResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -111,18 +130,54 @@ export function DayPage() {
         </div>
       )}
 
+      {ready && sections.some((s) => s.type !== 'field') && (
+        <p className="hint">Tap a property once for yes, twice for no, and again to clear it.</p>
+      )}
+
       {ready && (
         <div className="fields">
-          {active.map((c) => (
-            <CategoryField
-              key={`${date}:${c.id}`}
-              category={c}
-              all={all}
-              date={date}
-              initial={day.values[c.id] ?? null}
-              reflection={day.reflections[c.id]}
-            />
-          ))}
+          {sections.map((section) => {
+            const field = (c: (typeof active)[number], plain = false) => (
+              <CategoryField
+                key={`${date}:${c.id}`}
+                category={c}
+                all={all}
+                date={date}
+                initial={day.values[c.id] ?? null}
+                reflection={day.reflections[c.id]}
+                plain={plain}
+                onSaved={(v) => onSaved(c.id, v)}
+              />
+            );
+            if (section.type === 'field') return field(section.category);
+            const members =
+              section.type === 'group' ? [...section.booleans, ...section.others] : section.booleans;
+            const recorded = members.filter((c) => day.values[c.id] != null).length;
+            const key = section.type === 'group' ? `g${section.group.id}` : 'ungrouped';
+            const title = section.type === 'group' ? section.group.name : section.title;
+            return (
+              <GroupCard
+                key={key}
+                title={title}
+                collapsed={collapsed.has(key)}
+                onToggle={() => toggleCollapsed(key)}
+                addHref={
+                  section.type === 'group'
+                    ? `/settings/categories/new?kind=boolean&group=${section.group.id}`
+                    : '/settings/categories/new?kind=boolean'
+                }
+                summary={`${recorded} of ${members.length} recorded`}
+              >
+                <BooleanGrid
+                  categories={section.booleans}
+                  date={date}
+                  values={day.values}
+                  onSaved={onSaved}
+                />
+                {section.type === 'group' && section.others.map((c) => field(c, true))}
+              </GroupCard>
+            );
+          })}
         </div>
       )}
     </div>

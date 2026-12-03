@@ -271,6 +271,17 @@ Size: S = under half a day, M = about a day, L = two to three days.
 - Rating range change that would exclude existing values: warning with count; values kept and flagged.
 - Acceptance: E2E for archive, restore, and delete with values.
 
+### Stage 3b: Groups and compact yes/no properties (added on request)
+
+**#39 Category groups** (M)
+- `category_group` table (migration 2) and `category.group_id`; API `GET/POST /api/groups`, `PATCH/DELETE /api/groups/:id`, `PUT /api/groups/order`; `groupId` on categories.
+- Settings: add, rename, reorder and delete groups; group select in the category editor; starter groups Health and Work.
+- Acceptance: deleting a group keeps its categories and values; API and e2e tests.
+
+**#40 Compact yes/no toggles and grouped day layout** (M)
+- Round icon toggles that cycle not recorded → yes → no; collapsible group cards with "+" and "n of m recorded" when collapsed.
+- Acceptance: unit tests for the cycle and the layout order; e2e for toggles, collapsing and adding to a group.
+
 ### Stage 4: History, past days and summary
 
 **#17 History list API and view** (M)

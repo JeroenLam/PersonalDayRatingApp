@@ -3,7 +3,7 @@ import type { Category, EntryValue, Reflection } from '@shared/types';
 import { fieldTitle } from '@shared/validation';
 import { formatShortDate } from '../lib/format';
 import { Icon } from './Icon';
-import { BooleanInput, RatingInput, TextInput } from './inputs';
+import { RatingInput, TextInput } from './inputs';
 import { useFieldSaver, type SaveStatus } from './useFieldSaver';
 
 interface CategoryFieldProps {
@@ -12,7 +12,9 @@ interface CategoryFieldProps {
   date: string;
   initial: EntryValue;
   reflection?: Reflection;
-  onSaved?: () => void;
+  onSaved?: (value: EntryValue) => void;
+  /** Render without card chrome, e.g. inside a group card. */
+  plain?: boolean;
 }
 
 const STATUS_TEXT: Record<SaveStatus, string> = {
@@ -23,15 +25,15 @@ const STATUS_TEXT: Record<SaveStatus, string> = {
   error: 'Not saved',
 };
 
-/** One category's input for a day, with its icon, title and save status. */
-export function CategoryField({ category, all, date, initial, reflection, onSaved }: CategoryFieldProps) {
+/** A rating or text input for a day, with its icon, title and save status. Yes/no properties use BooleanToggle. */
+export function CategoryField({ category, all, date, initial, reflection, onSaved, plain }: CategoryFieldProps) {
   const titleId = useId();
   const { value, status, error, change, flush, retry } = useFieldSaver(date, category.id, initial, onSaved);
   const title = fieldTitle(category, all);
   const source = category.reflectsCategoryId ? all.find((c) => c.id === category.reflectsCategoryId) : undefined;
 
   return (
-    <section className={`field card kind-${category.kind}`} aria-labelledby={titleId}>
+    <section className={`field ${plain ? 'plain' : 'card'} kind-${category.kind}`} aria-labelledby={titleId}>
       <header className="field-header">
         <Icon name={category.icon} className="field-icon" />
         <h2 id={titleId} className="field-title">
@@ -63,9 +65,6 @@ export function CategoryField({ category, all, date, initial, reflection, onSave
           max={category.maxValue ?? 10}
           onChange={(v) => change(v)}
         />
-      )}
-      {category.kind === 'boolean' && (
-        <BooleanInput labelledBy={titleId} value={typeof value === 'boolean' ? value : null} onChange={(v) => change(v)} />
       )}
       {category.kind === 'text' && (
         <TextInput

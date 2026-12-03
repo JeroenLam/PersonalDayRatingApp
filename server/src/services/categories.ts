@@ -16,6 +16,7 @@ interface CategoryRow {
   max_value: number | null;
   placeholder: string | null;
   reflects_category_id: number | null;
+  group_id: number | null;
   sort_order: number;
   archived_at: string | null;
   created_at: string;
@@ -32,6 +33,7 @@ function toCategory(row: CategoryRow): Category {
     maxValue: row.max_value,
     placeholder: row.placeholder,
     reflectsCategoryId: row.reflects_category_id,
+    groupId: row.group_id,
     sortOrder: row.sort_order,
     archived: row.archived_at !== null,
     createdAt: row.created_at,
@@ -71,6 +73,11 @@ function assertReflectionTarget(db: Db, targetId: number | null, selfId?: number
   if (target.kind !== 'text') throw badRequest('A reflection can only link to a text category');
 }
 
+function assertGroup(db: Db, groupId: number | null | undefined): void {
+  if (groupId == null) return;
+  if (!db.prepare('SELECT 1 FROM category_group WHERE id = ?').get(groupId)) throw badRequest('The group does not exist');
+}
+
 export function createCategory(db: Db, input: CategoryCreateInput): Category {
   const resolved = resolveKindFields(input.kind, input);
   if (!resolved.ok) throw badRequest(resolved.message);
@@ -78,6 +85,7 @@ export function createCategory(db: Db, input: CategoryCreateInput): Category {
   return transaction(db, () => {
     assertNameFree(db, input.name);
     assertReflectionTarget(db, fields.reflectsCategoryId);
+    assertGroup(db, input.groupId);
     const { next } = db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS next FROM category').get() as {
       next: number;
     };
@@ -85,8 +93,8 @@ export function createCategory(db: Db, input: CategoryCreateInput): Category {
     const result = db
       .prepare(
         `INSERT INTO category (name, icon, kind, min_value, max_value, placeholder, reflects_category_id,
-           sort_order, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           group_id, sort_order, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         input.name,
@@ -96,6 +104,7 @@ export function createCategory(db: Db, input: CategoryCreateInput): Category {
         fields.maxValue,
         fields.placeholder,
         fields.reflectsCategoryId,
+        input.groupId ?? null,
         next,
         now,
         now,
@@ -149,10 +158,12 @@ export function updateCategory(
     const name = input.name ?? current.name;
     if (!current.archived && name.toLowerCase() !== current.name.toLowerCase()) assertNameFree(db, name, id);
     if (fields.reflectsCategoryId !== current.reflectsCategoryId) assertReflectionTarget(db, fields.reflectsCategoryId, id);
+    const groupId = input.groupId !== undefined ? input.groupId : current.groupId;
+    if (groupId !== current.groupId) assertGroup(db, groupId);
 
     db.prepare(
       `UPDATE category SET name = ?, icon = ?, min_value = ?, max_value = ?, placeholder = ?,
-         reflects_category_id = ?, updated_at = ? WHERE id = ?`,
+         reflects_category_id = ?, group_id = ?, updated_at = ? WHERE id = ?`,
     ).run(
       name,
       input.icon ?? current.icon,
@@ -160,6 +171,7 @@ export function updateCategory(
       fields.maxValue,
       fields.placeholder,
       fields.reflectsCategoryId,
+      groupId,
       nowIso(),
       id,
     );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { Category } from '@shared/types';
+import type { Category, CategoryGroup } from '@shared/types';
 import { fieldTitle } from '@shared/validation';
 import { api } from '../../api/client';
 import { Icon } from '../../components/Icon';
@@ -8,15 +8,17 @@ import { useCategories } from '../../state/categories';
 
 const KIND_TEXT = { rating: 'Rating', boolean: 'Yes / No', text: 'Text' } as const;
 
-function describe(c: Category, all: Category[]): string {
-  if (c.kind === 'rating') return `Rating ${c.minValue}–${c.maxValue}`;
-  if (c.kind === 'text' && c.reflectsCategoryId) return `Text · ${fieldTitle(c, all)}`;
-  return KIND_TEXT[c.kind];
+function describe(c: Category, all: Category[], groups: CategoryGroup[]): string {
+  let text: string = KIND_TEXT[c.kind];
+  if (c.kind === 'rating') text = `Rating ${c.minValue}–${c.maxValue}`;
+  if (c.kind === 'text' && c.reflectsCategoryId) text = `Text · ${fieldTitle(c, all)}`;
+  const group = groups.find((g) => g.id === c.groupId);
+  return group ? `${text} · ${group.name}` : text;
 }
 
 /** List of categories with reordering, and links to edit or add. */
 export function CategoriesSection() {
-  const { all, active, reload } = useCategories();
+  const { all, active, groups, reload } = useCategories();
   const archived = all.filter((c) => c.archived);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -58,7 +60,7 @@ export function CategoriesSection() {
             <Icon name={c.icon} className="field-icon" />
             <Link to={`/settings/categories/${c.id}`} className="category-name">
               <span>{c.name}</span>
-              <small>{describe(c, all)}</small>
+              <small>{describe(c, all, groups)}</small>
             </Link>
             <div className="reorder">
               <button
@@ -93,7 +95,7 @@ export function CategoriesSection() {
                 <Icon name={c.icon} className="field-icon muted" />
                 <Link to={`/settings/categories/${c.id}`} className="category-name">
                   <span>{c.name}</span>
-                  <small>{describe(c, all)} · archived</small>
+                  <small>{describe(c, all, groups)} · archived</small>
                 </Link>
               </li>
             ))}

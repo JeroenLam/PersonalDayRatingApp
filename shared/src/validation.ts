@@ -22,6 +22,7 @@ const categoryFields = {
   maxValue: ratingBound.nullable().optional(),
   placeholder: z.string().max(PLACEHOLDER_MAX).nullable().optional(),
   reflectsCategoryId: z.number().int().positive().nullable().optional(),
+  groupId: z.number().int().positive().nullable().optional(),
 };
 
 export const categoryCreateSchema = z.object({
@@ -37,6 +38,14 @@ export type CategoryUpdateInput = z.infer<typeof categoryUpdateSchema>;
 export const categoryOrderSchema = z.object({
   ids: z.array(z.number().int().positive()).min(1),
 });
+
+export const GROUP_NAME_MAX = 40;
+
+export const groupCreateSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required').max(GROUP_NAME_MAX),
+});
+export const groupUpdateSchema = groupCreateSchema;
+export const groupOrderSchema = categoryOrderSchema;
 
 export const valueBodySchema = z.object({
   value: z.union([z.number(), z.boolean(), z.string(), z.null()]),

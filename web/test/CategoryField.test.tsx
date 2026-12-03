@@ -15,6 +15,7 @@ const base: Category = {
   maxValue: null,
   placeholder: 'e.g. walk',
   reflectsCategoryId: null,
+  groupId: null,
   sortOrder: 0,
   archived: false,
   createdAt: '',

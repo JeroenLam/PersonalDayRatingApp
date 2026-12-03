@@ -1,6 +1,13 @@
 import type { CategoryCreateInput } from '@shared/validation';
 import { transaction, type Db } from './db/database';
 import { createCategory, updateCategory } from './services/categories';
+import { createGroup } from './services/groups';
+
+/** Starter groups and the starter categories placed in them. */
+export const STARTER_GROUPS: Record<string, string[]> = {
+  Health: ['Was sick', 'Ate healthy', 'Did exercise'],
+  Work: ['Had work', 'Worked from home', 'Work travel'],
+};
 
 /** Starter categories (FR-C11). The user can edit, archive or delete them. */
 export const STARTER_CATEGORIES: CategoryCreateInput[] = [
@@ -26,7 +33,7 @@ export const STARTER_CATEGORIES: CategoryCreateInput[] = [
   },
 ];
 
-/** Insert the starter categories when the database has none. Returns true when seeded. */
+/** Insert the starter groups and categories when the database has none. Returns true when seeded. */
 export function seedIfEmpty(db: Db): boolean {
   const { count } = db.prepare('SELECT COUNT(*) AS count FROM category').get() as { count: number };
   if (count > 0) return false;
@@ -35,6 +42,10 @@ export function seedIfEmpty(db: Db): boolean {
     const goals = created.find((c) => c.name === 'Goals for tomorrow');
     const reflection = created.find((c) => c.name === 'Reflection');
     if (goals && reflection) updateCategory(db, reflection.id, { reflectsCategoryId: goals.id });
+    for (const [groupName, members] of Object.entries(STARTER_GROUPS)) {
+      const group = createGroup(db, groupName);
+      for (const c of created.filter((c) => members.includes(c.name))) updateCategory(db, c.id, { groupId: group.id });
+    }
   });
   return true;
 }

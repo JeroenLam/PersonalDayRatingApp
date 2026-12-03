@@ -11,7 +11,12 @@ export const TEXT_SAVE_DELAY_MS = 800;
  * immediately (and roll back on failure); text saves after a short pause or on
  * blur, and keeps what was typed if saving fails.
  */
-export function useFieldSaver(date: string, categoryId: number, initial: EntryValue, onSaved?: () => void) {
+export function useFieldSaver(
+  date: string,
+  categoryId: number,
+  initial: EntryValue,
+  onSaved?: (value: EntryValue) => void,
+) {
   const [value, setValue] = useState<EntryValue>(initial);
   const [status, setStatus] = useState<SaveStatus>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +37,7 @@ export function useFieldSaver(date: string, categoryId: number, initial: EntryVa
         saved.current = res.value;
         setStatus('saved');
         setError(null);
-        onSavedRef.current?.();
+        onSavedRef.current?.(res.value);
       } catch (err) {
         if (n !== seq.current) return;
         setStatus('error');

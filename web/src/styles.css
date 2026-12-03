@@ -516,45 +516,6 @@ textarea {
   text-align: center;
 }
 
-/* Boolean */
-.boolean-buttons {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.boolean-buttons button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  min-width: 92px;
-  justify-content: center;
-  border-radius: 22px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.boolean-buttons button.selected.yes {
-  background: var(--yes);
-  border-color: var(--yes);
-  color: #fff;
-}
-
-.boolean-buttons button.selected.no {
-  background: var(--no);
-  border-color: var(--no);
-  color: #fff;
-}
-
-.not-recorded {
-  color: var(--text-muted);
-  font-size: 0.85rem;
-}
-
 /* Text */
 .text-input {
   width: 100%;
@@ -802,4 +763,174 @@ textarea {
   cursor: pointer;
   padding: 8px 0;
   font-weight: 600;
+}
+
+/* ---------- Groups and compact yes/no toggles ---------- */
+.hint {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+  margin: -8px 0 12px;
+}
+
+.group-card,
+.fields .group-card {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 12px;
+}
+
+.group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.group-header h2 {
+  flex: 1;
+  font-weight: 600;
+}
+
+.group-summary {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.round-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.round-button:hover {
+  background: var(--primary-soft);
+}
+
+.group-body {
+  display: grid;
+  gap: 16px;
+}
+
+.group-body[hidden] {
+  display: none;
+}
+
+.field.plain {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 12px 4px;
+}
+
+.toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  min-width: 0;
+}
+
+.toggle-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.toggle-button:active {
+  transform: scale(0.94);
+}
+
+.toggle-yes .toggle-button {
+  background: var(--yes);
+  border-color: var(--yes);
+  color: #fff;
+}
+
+.toggle-no .toggle-button {
+  border-color: var(--no);
+  color: var(--no);
+  background: var(--danger-soft);
+}
+
+.toggle-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  font-size: 0.8rem;
+  color: #fff;
+}
+
+.toggle-yes .toggle-badge {
+  background: var(--yes);
+}
+
+.toggle-no .toggle-badge {
+  background: var(--no);
+}
+
+.toggle.saving .toggle-button {
+  opacity: 0.7;
+}
+
+.toggle.failed .toggle-button {
+  outline: 2px dashed var(--danger);
+  outline-offset: 2px;
+}
+
+.toggle-label {
+  font-size: 0.85rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.toggle-no .toggle-label {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.toggle-retry {
+  font-size: 0.75rem;
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1;
+  align-items: center;
+}
+
+.inline-form .input {
+  flex: 1;
+  min-width: 160px;
 }
