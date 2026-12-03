@@ -1,9 +1,11 @@
 import { Route, Routes } from 'react-router-dom';
 import { AppShell, NAV_ITEMS } from './layout/AppShell';
+import { CategoryEditorPage } from './pages/CategoryEditorPage';
 import { DayPage } from './pages/DayPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { CategoriesProvider } from './state/categories';
 
-const AVAILABLE = new Set(['/']);
+const AVAILABLE = new Set(['/', '/settings']);
 
 export function App() {
   return (
@@ -12,6 +14,9 @@ export function App() {
         <Route element={<AppShell items={NAV_ITEMS.filter((i) => AVAILABLE.has(i.to))} />}>
           <Route index element={<DayPage />} />
           <Route path="day/:date" element={<DayPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="settings/categories/new" element={<CategoryEditorPage />} />
+          <Route path="settings/categories/:id" element={<CategoryEditorPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

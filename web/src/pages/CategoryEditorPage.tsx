@@ -1,0 +1,341 @@
+import { lazy, Suspense, useEffect, useId, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { CATEGORY_KINDS, type Category, type CategoryKind } from '@shared/types';
+import { NAME_MAX, PLACEHOLDER_MAX, RATING_DEFAULT_MAX, RATING_DEFAULT_MIN } from '@shared/validation';
+import { api } from '../api/client';
+import { Confirm } from '../components/Confirm';
+import { Icon } from '../components/Icon';
+import { useCategories } from '../state/categories';
+
+const IconPicker = lazy(() => import('../components/IconPicker'));
+
+const KIND_LABELS: Record<CategoryKind, { label: string; hint: string; icon: string }> = {
+  rating: { label: 'Rating', hint: 'A score in whole numbers, e.g. 1 to 10', icon: 'mdi-numeric' },
+  boolean: { label: 'Yes / No', hint: 'Something that did or did not happen', icon: 'mdi-toggle-switch-outline' },
+  text: { label: 'Text', hint: 'Free text, e.g. goals or a reflection', icon: 'mdi-text' },
+};
+
+interface FormState {
+  name: string;
+  icon: string;
+  kind: CategoryKind;
+  min: string;
+  max: string;
+  placeholder: string;
+  reflectsCategoryId: string;
+}
+
+function initialForm(c?: Category): FormState {
+  return {
+    name: c?.name ?? '',
+    icon: c?.icon ?? 'mdi-star-outline',
+    kind: c?.kind ?? 'rating',
+    min: String(c?.minValue ?? RATING_DEFAULT_MIN),
+    max: String(c?.maxValue ?? RATING_DEFAULT_MAX),
+    placeholder: c?.placeholder ?? '',
+    reflectsCategoryId: c?.reflectsCategoryId ? String(c.reflectsCategoryId) : '',
+  };
+}
+
+type Pending =
+  | { type: 'range'; outOfRange: number }
+  | { type: 'delete'; valueCount: number }
+  | null;
+
+/** Create (`/settings/categories/new`) or edit (`/settings/categories/:id`) a category. */
+export function CategoryEditorPage() {
+  const { id } = useParams<{ id?: string }>();
+  const navigate = useNavigate();
+  const { all, loading, reload } = useCategories();
+  const existing = id ? all.find((c) => c.id === Number(id)) : undefined;
+  const [form, setForm] = useState<FormState>(() => initialForm(existing));
+  const [loadedId, setLoadedId] = useState<number | null>(existing?.id ?? null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<Pending>(null);
+  const ids = { name: useId(), min: useId(), max: useId(), placeholder: useId(), reflects: useId() };
+
+  // Fill the form once the category list has loaded.
+  useEffect(() => {
+    if (existing && loadedId !== existing.id) {
+      setForm(initialForm(existing));
+      setLoadedId(existing.id);
+    }
+  }, [existing, loadedId]);
+
+  if (id && !existing) {
+    return <div className="page">{loading ? <p className="loading">Loading…</p> : <p className="empty">Category not found.</p>}</div>;
+  }
+
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }));
+  const linkTargets = all.filter((c) => c.kind === 'text' && c.id !== existing?.id);
+  const min = Number.parseInt(form.min, 10);
+  const max = Number.parseInt(form.max, 10);
+
+  const payload = () => ({
+    name: form.name.trim(),
+    icon: form.icon,
+    ...(form.kind === 'rating' ? { minValue: min, maxValue: max } : {}),
+    ...(form.kind === 'text'
+      ? {
+          placeholder: form.placeholder.trim() || null,
+          reflectsCategoryId: form.reflectsCategoryId ? Number(form.reflectsCategoryId) : null,
+        }
+      : {}),
+  });
+
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const save = (skipRangeCheck = false) =>
+    run(async () => {
+      if (existing) {
+        const narrowed =
+          existing.kind === 'rating' && (min > (existing.minValue ?? min) || max < (existing.maxValue ?? max));
+        if (narrowed && !skipRangeCheck) {
+          const usage = await api.categoryUsage(existing.id, { min, max });
+          if (usage.outOfRangeCount > 0) {
+            setPending({ type: 'range', outOfRange: usage.outOfRangeCount });
+            return;
+          }
+        }
+        await api.updateCategory(existing.id, payload());
+      } else {
+        await api.createCategory({ ...payload(), kind: form.kind });
+      }
+      await reload();
+      navigate('/settings');
+    });
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (form.kind === 'rating' && !(Number.isInteger(min) && Number.isInteger(max) && min < max)) {
+      setError('Minimum must be a whole number lower than the maximum');
+      return;
+    }
+    void save();
+  };
+
+  const toggleArchive = () =>
+    run(async () => {
+      if (!existing) return;
+      if (existing.archived) await api.restoreCategory(existing.id);
+      else await api.archiveCategory(existing.id);
+      await reload();
+      navigate('/settings');
+    });
+
+  const askDelete = () =>
+    run(async () => {
+      if (!existing) return;
+      const usage = await api.categoryUsage(existing.id);
+      setPending({ type: 'delete', valueCount: usage.valueCount });
+    });
+
+  const doDelete = () =>
+    run(async () => {
+      if (!existing) return;
+      await api.deleteCategory(existing.id, true);
+      await reload();
+      navigate('/settings');
+    });
+
+  return (
+    <div className="page">
+      <div className="page-header">
+        <Link to="/settings" className="icon-button" aria-label="Back to settings">
+          <Icon name="mdi-arrow-left" />
+        </Link>
+        <h1 style={{ flex: 1 }}>{existing ? `Edit ${existing.name}` : 'New category'}</h1>
+      </div>
+
+      {existing?.archived && <p className="banner info">This category is archived. Restore it to use it again.</p>}
+
+      <form className="form card" onSubmit={onSubmit} noValidate>
+        <div className="form-row">
+          <label htmlFor={ids.name}>Name</label>
+          <input
+            id={ids.name}
+            className="input"
+            value={form.name}
+            maxLength={NAME_MAX}
+            required
+            onChange={(e) => set('name', e.target.value)}
+          />
+        </div>
+
+        <fieldset className="form-row">
+          <legend>Type</legend>
+          {existing ? (
+            <p className="muted">
+              <Icon name={KIND_LABELS[existing.kind].icon} /> {KIND_LABELS[existing.kind].label} (the type cannot be
+              changed)
+            </p>
+          ) : (
+            <div className="kind-options">
+              {CATEGORY_KINDS.map((k) => (
+                <label key={k} className={`kind-option${form.kind === k ? ' selected' : ''}`}>
+                  <input type="radio" name="kind" value={k} checked={form.kind === k} onChange={() => set('kind', k)} />
+                  <Icon name={KIND_LABELS[k].icon} />
+                  <span>
+                    <strong>{KIND_LABELS[k].label}</strong>
+                    <small>{KIND_LABELS[k].hint}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+        </fieldset>
+
+        {form.kind === 'rating' && (
+          <div className="form-row range-row">
+            <div>
+              <label htmlFor={ids.min}>Lowest</label>
+              <input
+                id={ids.min}
+                className="input"
+                type="number"
+                inputMode="numeric"
+                step={1}
+                value={form.min}
+                onChange={(e) => set('min', e.target.value)}
+              />
+            </div>
+            <div>
+              <label htmlFor={ids.max}>Highest</label>
+              <input
+                id={ids.max}
+                className="input"
+                type="number"
+                inputMode="numeric"
+                step={1}
+                value={form.max}
+                onChange={(e) => set('max', e.target.value)}
+              />
+            </div>
+          </div>
+        )}
+
+        {form.kind === 'text' && (
+          <>
+            <div className="form-row">
+              <label htmlFor={ids.placeholder}>Example text</label>
+              <input
+                id={ids.placeholder}
+                className="input"
+                value={form.placeholder}
+                maxLength={PLACEHOLDER_MAX}
+                placeholder="Shown in the empty field, e.g. “Go for a walk”"
+                onChange={(e) => set('placeholder', e.target.value)}
+              />
+            </div>
+            <div className="form-row">
+              <label htmlFor={ids.reflects}>Reflect on</label>
+              <select
+                id={ids.reflects}
+                className="input"
+                value={form.reflectsCategoryId}
+                onChange={(e) => set('reflectsCategoryId', e.target.value)}
+              >
+                <option value="">Nothing (plain text field)</option>
+                {linkTargets.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <small className="muted">
+                A reflection shows the chosen field’s text from the previous day above this field, titled “Reflection
+                &lt;title&gt;”.
+              </small>
+            </div>
+          </>
+        )}
+
+        <fieldset className="form-row">
+          <legend>Icon</legend>
+          <Suspense fallback={<p className="loading">Loading icons…</p>}>
+            <IconPicker value={form.icon} onChange={(icon) => set('icon', icon)} />
+          </Suspense>
+        </fieldset>
+
+        {error && (
+          <p className="banner error" role="alert">
+            {error}
+          </p>
+        )}
+
+        {pending?.type === 'range' && (
+          <Confirm
+            message={
+              <p>
+                {pending.outOfRange} recorded {pending.outOfRange === 1 ? 'value is' : 'values are'} outside {min}–{max}.
+                They will be kept and shown with a warning.
+              </p>
+            }
+            confirmLabel="Save anyway"
+            busy={busy}
+            onCancel={() => setPending(null)}
+            onConfirm={() => {
+              setPending(null);
+              void save(true);
+            }}
+          />
+        )}
+
+        <div className="button-row">
+          <button type="submit" className="button" disabled={busy}>
+            <Icon name="mdi-content-save-outline" /> {existing ? 'Save' : 'Create'}
+          </button>
+          <Link to="/settings" className="button subtle">
+            Cancel
+          </Link>
+        </div>
+      </form>
+
+      {existing && (
+        <section className="card danger-zone">
+          <h2>Manage</h2>
+          <div className="button-row">
+            <button type="button" className="button subtle" onClick={toggleArchive} disabled={busy}>
+              <Icon name={existing.archived ? 'mdi-archive-arrow-up-outline' : 'mdi-archive-outline'} />
+              {existing.archived ? 'Restore' : 'Archive'}
+            </button>
+            <button type="button" className="button danger" onClick={askDelete} disabled={busy}>
+              <Icon name="mdi-delete-outline" /> Delete
+            </button>
+          </div>
+          <p className="muted">Archiving hides the category but keeps its history. Deleting removes it for good.</p>
+          {pending?.type === 'delete' && (
+            <Confirm
+              danger
+              busy={busy}
+              message={
+                pending.valueCount > 0 ? (
+                  <p>
+                    Delete “{existing.name}” and its <strong>{pending.valueCount}</strong> recorded{' '}
+                    {pending.valueCount === 1 ? 'value' : 'values'}? This cannot be undone.
+                  </p>
+                ) : (
+                  <p>Delete “{existing.name}”? It has no recorded values.</p>
+                )
+              }
+              confirmLabel="Delete"
+              onCancel={() => setPending(null)}
+              onConfirm={() => void doDelete()}
+            />
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

@@ -22,6 +22,8 @@ export default defineConfig({
         resolve: { alias },
         test: {
           name: 'web',
+          // Process CSS so `?raw` imports (the MDI icon list) return their contents.
+          css: true,
           environment: 'jsdom',
           include: ['web/test/**/*.test.{ts,tsx}'],
           setupFiles: ['web/test/setup.ts'],
