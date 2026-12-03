@@ -157,3 +157,27 @@ never missing.
 
 The month calendar uses `GET /api/values` for a rating or yes/no category, and
 `GET /api/days?from=&to=` for "filled in".
+
+## Trends
+
+`GET /api/values?categoryId=&from=&to=` (documented above) gives the points of
+one category for the chart; days without a value are absent, and the chart
+draws them as breaks.
+
+`GET /api/stats?today=YYYY-MM-DD` returns averages per active rating category
+over the 7, 30 and 365 days up to and including `today`. Days without a value
+are ignored, not counted as zero; `average` is rounded to two decimals and is
+`null` when the period has no value.
+
+```json
+{
+  "today": "2026-03-31",
+  "averages": [
+    { "categoryId": 1, "periods": [
+      { "days": 7, "average": 7, "count": 2 },
+      { "days": 30, "average": 5, "count": 3 },
+      { "days": 365, "average": 4.5, "count": 4 }
+    ] }
+  ]
+}
+```

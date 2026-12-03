@@ -36,3 +36,10 @@ export function relativeDay(date: string, today: string): string | null {
   if (diff === 1) return 'Tomorrow';
   return null;
 }
+
+/** Compact date for chart axes: "3 Feb", or "3 Feb 2026" with the year. */
+export function formatAxisDate(date: string, withYear = false): string {
+  return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) }).format(
+    toLocalDate(date),
+  );
+}
