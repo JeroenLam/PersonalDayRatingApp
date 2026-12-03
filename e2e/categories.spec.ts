@@ -122,7 +122,7 @@ test('manages groups and adds a category to a group from the day page', async ({
 
   // "+" on the Sleep card opens the editor with the group and yes/no preselected.
   await page.goto('/');
-  await expect(page.getByRole('region', { name: 'Sleep' })).toHaveCount(0); // empty groups are hidden
+  await expect(page.getByRole('region', { name: 'Sleep', exact: true })).toHaveCount(0); // empty groups are hidden
   await page.goto('/settings/categories/new?kind=boolean&group=' + (await groupId(page, 'Sleep')));
   await page.getByLabel('Name', { exact: true }).fill('Slept late');
   await page.getByRole('button', { name: 'Create' }).click();

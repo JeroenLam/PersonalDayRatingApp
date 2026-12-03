@@ -82,3 +82,26 @@ Names are unique, ignoring case, and at most 40 characters.
   category returns 409 `category_archived`.
 - `GET /api/days` lists days that have at least one value for an active category,
   newest first. Pass `nextBefore` as `before` to fetch the next page.
+
+## Summary and settings
+
+| Method and path | Body / query | Result |
+|-----------------|--------------|--------|
+| `GET /api/summary` | `?today=YYYY-MM-DD` (the client's local date) | See below |
+| `GET /api/settings` | | `{ trackingStartDate, passwordSource }` |
+| `PUT /api/settings/tracking-start` | `{ date }` or `{ date: null }` to use the first entry | The settings |
+
+The summary counts days from the tracking start date up to yesterday. A day is
+filled in when it has any recorded value, of any kind. Today and future days are
+never missing.
+
+```json
+{
+  "trackingStartDate": "2026-11-05", "trackingStartIsDefault": true,
+  "today": "2026-12-03", "countedDays": 28, "filledDays": 24,
+  "missingDates": ["2026-11-27", "2026-11-21"], "todayFilled": false
+}
+```
+
+The month calendar uses `GET /api/values` for a rating or yes/no category, and
+`GET /api/days?from=&to=` for "filled in".
