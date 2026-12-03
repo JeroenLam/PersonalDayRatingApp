@@ -4,6 +4,24 @@ Companion to `docs/REQUIREMENTS.md` (v0.2). Requirement IDs in brackets refer to
 that document. Open questions in its section 9 may change issues marked
 "depends on answer".
 
+## Status
+
+All stages are implemented (version 1.0.0, see `CHANGELOG.md`).
+
+| Stage | Issues | Status |
+|---|---|---|
+| 0 Foundation | #1 to #3 | Done |
+| 1 Data layer and API | #4 to #8 | Done |
+| 2 MVP check-in | #9 to #13 | Done |
+| 3 Category management | #14 to #16 | Done |
+| 3b Groups and compact yes/no | #39, #40 | Done |
+| 4 History, past days and summary | #17 to #19, #36 to #38 | Done |
+| 5 Installable PWA | #20 to #22 | Done |
+| 6 Login and HTTPS | #23 to #25 | Done (scrypt instead of argon2id: no native modules) |
+| 7 Export | #26 to #28 | Done (backup via `npm run backup` / `VACUUM INTO`, as the image has no `sqlite3` CLI) |
+| 8 Trends | #29, #30 | Done |
+| 9 Polish and release | #31 to #34 | Done: axe finds no WCAG 2.1 AA violations; Today interactive in 0.84 s on an emulated mid-range phone; release workflow publishes the image on a `v*` tag |
+
 ## 1. Approach
 
 - Build vertically: each stage ends with something runnable in Docker and usable from a phone browser.
@@ -392,7 +410,7 @@ Size: S = under half a day, M = about a day, L = two to three days.
 |------|--------|-----------|
 | PWA needs HTTPS for every device except the host | Phone cannot install the app | Stage 6 HTTPS (#25) before install is tested on a phone; answer open question 1 first. |
 | iOS PWA limitations (install prompt, storage) | Harder install on iPhone | In-app install hint (#22); data lives on the server, so no data is lost. |
-| `better-sqlite3` native build in Docker | Build breaks on other architectures (e.g. Raspberry Pi) | Multi-stage build; arm64 build in CI (#3). |
+| Native modules in Docker | Build breaks on other architectures (e.g. Raspberry Pi) | No native modules: built-in `node:sqlite` and `node:crypto` scrypt; arm64 build in CI (#3). |
 | Losing data through a bad migration | Permanent loss of diary | Transactional migrations (#4); backup docs (#28). |
 | Password only in environment variable | Lost or changed variable could lock the user out | Password change in app (#23); password hash stored, so the variable is needed only at first start or after a reset. |
 | Sensitive text in logs | Privacy breach | Logger never writes bodies (#1). |

@@ -38,7 +38,7 @@ signs out every session (for a forgotten password; unset it afterwards).
 
 ## Health
 
-`GET /api/health` → `{ "status": "ok" }`. Never requires a login.
+`GET /api/health` → `{ "status": "ok", "version": "1.0.0" }`. Never requires a login.
 
 ## Categories
 

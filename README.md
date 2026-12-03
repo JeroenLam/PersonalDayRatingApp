@@ -8,12 +8,19 @@ own server.
 
 See [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md), [`docs/PLAN.md`](docs/PLAN.md) and the [API reference](docs/API.md).
 
-## Quick start (Docker)
+## Getting started
+
+You need a machine at home with Docker (a NAS, a Raspberry Pi 4 or newer, or
+any Linux box), and for phone use a reverse proxy with HTTPS (see below).
 
 ```sh
-cp .env.example .env        # set DIARY_PASSWORD
+git clone <this repository> day-rater-diary && cd day-rater-diary
+cp .env.example .env        # set DIARY_PASSWORD to a long password
 docker compose up -d --build
 ```
+
+Or use a published image instead of building: set `image:` in
+`docker-compose.yml` to `ghcr.io/<owner>/<repo>:1` and remove `build: .`.
 
 The app listens on port 8080. Data is stored in the `diary-data` volume.
 Open it and log in with `DIARY_PASSWORD`. You can change the password under
@@ -63,6 +70,27 @@ server {
     }
 }
 ```
+
+### Install on your phone
+
+Open the HTTPS address in the phone's browser and log in.
+
+- **Android (Chrome):** menu → *Install app* (or *Add to Home screen*). The
+  app also offers an *Install app* button under Settings.
+- **iPhone/iPad (Safari):** Share → *Add to Home Screen*. The app shows a hint
+  for this the first time.
+
+The installed app opens full screen and keeps you logged in. It needs a
+connection to your server (at home or over WireGuard) to load and save data.
+
+## Updating
+
+```sh
+git pull && docker compose up -d --build
+```
+
+Database migrations run automatically on start. Make a backup first (below).
+See [CHANGELOG.md](CHANGELOG.md) for what changed.
 
 ## Export and backup
 
@@ -122,4 +150,7 @@ production).
 | `shared/` | Types, validation, date and colour helpers used by both sides |
 | `server/` | Fastify API and SQLite data layer, bundled with esbuild |
 | `web/` | React + Vite single-page app and PWA |
-| `e2e/` | Playwright end-to-end tests |
+| `e2e/` | Playwright end-to-end tests, including an axe accessibility scan |
+| `scripts/` | Icon generation and build-time asset compression |
+| `server/scripts/backup.cjs` | Online database backup (`npm run backup`) |
+| `docs/` | Requirements, plan and API reference |

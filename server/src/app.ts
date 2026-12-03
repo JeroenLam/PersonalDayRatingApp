@@ -3,6 +3,7 @@ import path from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import fastifyCookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
+import { APP_VERSION } from '@shared/version';
 import type { Config } from './config';
 import type { Db } from './db/database';
 import { registerErrorHandler } from './errors';
@@ -42,7 +43,7 @@ export async function buildApp({ config, db }: AppOptions): Promise<FastifyInsta
   });
   authRoutes(app, db);
 
-  app.get('/api/health', async () => ({ status: 'ok' }));
+  app.get('/api/health', async () => ({ status: 'ok', version: APP_VERSION }));
   categoryRoutes(app, db);
   groupRoutes(app, db);
   dayRoutes(app, db);
