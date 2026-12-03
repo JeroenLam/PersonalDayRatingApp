@@ -10,6 +10,7 @@ import { authRoutes } from './routes/auth';
 import { categoryRoutes } from './routes/categories';
 import { dayRoutes } from './routes/days';
 import { groupRoutes } from './routes/groups';
+import { exportRoutes } from './routes/export';
 import { summaryRoutes } from './routes/summary';
 import { testingRoutes } from './routes/testing';
 
@@ -46,6 +47,7 @@ export async function buildApp({ config, db }: AppOptions): Promise<FastifyInsta
   groupRoutes(app, db);
   dayRoutes(app, db);
   summaryRoutes(app, db);
+  exportRoutes(app, db);
   if (config.testApi) testingRoutes(app, db, config);
 
   await registerStatic(app, config.staticDir);

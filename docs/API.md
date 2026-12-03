@@ -107,6 +107,34 @@ Names are unique, ignoring case, and at most 40 characters.
 - `GET /api/days` lists days that have at least one value for an active category,
   newest first. Pass `nextBefore` as `before` to fetch the next page.
 
+## Export
+
+Both need a login, answer with `Content-Disposition: attachment;
+filename="diary-export-YYYY-MM-DD.<ext>"` and `Cache-Control: no-store`, and
+never include the password hash or sessions.
+
+`GET /api/export.json`: the `ExportFile` type in `shared/src/types.ts`.
+
+```json
+{
+  "format": "day-rater-diary",
+  "formatVersion": 1,
+  "exportedAt": "2026-12-03T21:00:00.000Z",
+  "settings": { "trackingStartDate": "2026-01-15" },
+  "groups": [{ "id": 1, "name": "Health", "sortOrder": 0, ... }],
+  "categories": [{ "id": 1, "name": "Day score", "kind": "rating", "archived": false, ... }],
+  "days": [{ "date": "2026-02-01", "values": { "1": 8, "3": false, "9": "Walk" } }]
+}
+```
+
+`days` lists only days with at least one value, oldest first; `values` is keyed
+by category id and leaves out categories without a value.
+
+`GET /api/export.csv`: UTF-8 with a byte order mark, CRLF line ends, RFC 4180
+quoting. The header is `date` followed by every category name (archived ones
+included) in display order; one row per day with a value. Ratings are numbers,
+booleans `yes` or `no`, text as written; empty means not recorded.
+
 ## Summary and settings
 
 | Method and path | Body / query | Result |

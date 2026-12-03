@@ -121,3 +121,16 @@ export interface ApiError {
   error: string;
   message: string;
 }
+
+/** The JSON export file (`GET /api/export.json`). Meant for a future import. */
+export interface ExportFile {
+  format: 'day-rater-diary';
+  formatVersion: 1;
+  exportedAt: string;
+  settings: { trackingStartDate: string | null };
+  groups: CategoryGroup[];
+  /** All categories, archived ones included. */
+  categories: Category[];
+  /** Every day with at least one value, oldest first. Keys of `values` are category ids. */
+  days: { date: string; values: Record<string, RecordedValue> }[];
+}

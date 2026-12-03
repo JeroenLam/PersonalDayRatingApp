@@ -64,6 +64,39 @@ server {
 }
 ```
 
+## Export and backup
+
+**Export.** Settings → Your data has *Export CSV* (one row per day, one column
+per category, booleans as `yes`/`no`) and *Export JSON* (categories, groups,
+settings and all values, for a future import). Exports never contain the
+password.
+
+**Backup.** All data lives in `/data/diary.db` inside the `diary-data` volume.
+Make a consistent copy while the app keeps running:
+
+```sh
+docker compose exec diary npm run backup --silent
+# prints e.g. /data/backups/diary-2026-12-03-21-00-00.db
+docker compose cp diary:/data/backups/diary-2026-12-03-21-00-00.db ./
+```
+
+The script uses SQLite's `VACUUM INTO`, so the copy is consistent even while
+you are writing in the diary. Pass a path to choose the target
+(`npm run backup -- /data/my-backup.db`). To run it nightly, call the first
+command from cron on the host.
+
+**Restore.**
+
+```sh
+docker compose stop diary
+docker compose cp ./diary-2026-12-03-21-00-00.db diary:/data/diary.db
+docker compose run --rm --entrypoint sh diary -c 'rm -f /data/diary.db-wal /data/diary.db-shm'
+docker compose start diary
+```
+
+A backup contains the password hash from when it was taken: log in with the
+password that was valid then, or start once with `DIARY_RESET_PASSWORD=true`.
+
 ## Development
 
 Requires Node.js 22.13 or later (the server uses the built-in `node:sqlite`).

@@ -1295,3 +1295,13 @@ textarea {
   display: grid;
   gap: 12px;
 }
+.small {
+  font-size: 0.85rem;
+}
+.export-card {
+  display: grid;
+  gap: 12px;
+}
+.export-card p {
+  margin: 0;
+}

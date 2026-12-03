@@ -19,7 +19,8 @@
     "lint": "npm run typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test --trace off"
+    "e2e": "playwright test --trace off",
+    "backup": "node --disable-warning=ExperimentalWarning server/scripts/backup.cjs"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
