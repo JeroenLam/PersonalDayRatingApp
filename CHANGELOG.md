@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Settings shows categories as a tree under their groups, like the `tree`
+  command: group rows are tinted folders with their own actions (add a
+  category to the group, rename, move, delete), categories hang below them
+  with tree lines, and categories without a group sit under "Not in a group".
+  The up/down arrows move a category among the others in its group. This
+  replaces the separate Categories and Groups lists.
 - The repository is public and renamed to
   [JeroenLam/PersonalDayRatingApp](https://github.com/JeroenLam/PersonalDayRatingApp).
   The image is now `ghcr.io/jeroenlam/personaldayratingapp` and can be pulled

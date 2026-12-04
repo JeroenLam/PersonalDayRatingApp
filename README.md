@@ -145,6 +145,25 @@ Open the HTTPS address in the phone's browser and log in.
 The installed app opens full screen and keeps you logged in. It needs a
 connection to your server (at home or over WireGuard) to load and save data.
 
+## Categories and groups
+
+Settings → *Categories and groups* shows everything you track as a tree, like
+the `tree` command:
+
+```
+▣ Health          (tinted group row: +, rename, move, delete)
+├── Was sick
+├── Ate healthy
+└── Did exercise
+▣ Not in a group
+├── Day score
+└── Sleep score
+```
+
+Group rows are tinted; categories hang below them on the plain background.
+Tap a category to edit it (including which group it is in), use the arrows to
+move it within its group, or the *+* on a group to add a category to it.
+
 ## Reminders (notifications)
 
 Settings → Reminders sets daily notifications:

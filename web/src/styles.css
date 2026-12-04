@@ -759,6 +759,103 @@ textarea {
   cursor: default;
 }
 
+/* Categories under their groups, drawn like the `tree` command. */
+.tree {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.tree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tree-branch + .tree-branch {
+  border-top: 1px solid var(--border);
+}
+
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 4px 12px;
+}
+
+/* Group rows: tinted, bold folders. Categories stay on the plain card colour. */
+.group-node {
+  flex-wrap: wrap;
+  background: var(--primary-soft);
+}
+
+.ungrouped-node {
+  background: var(--surface-2);
+}
+
+.group-node .category-name,
+.ungrouped-node .category-name {
+  min-width: 120px;
+}
+
+.group-node .category-name > span,
+.ungrouped-node .category-name > span {
+  font-weight: 700;
+}
+
+.group-node .reorder {
+  margin-left: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.tree-leaf {
+  position: relative;
+  padding-left: 44px;
+}
+
+/* ├── and └── : a vertical line from the folder icon, and a branch to each row. */
+.tree-leaf::before,
+.tree-leaf::after {
+  content: '';
+  position: absolute;
+  left: 23px;
+  opacity: 0.6;
+}
+
+.tree-leaf::before {
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid;
+  border-color: var(--text-muted);
+}
+
+.tree-leaf:last-child::before {
+  bottom: 50%;
+}
+
+.tree-leaf::after {
+  top: 50%;
+  width: 14px;
+  border-top: 2px solid;
+  border-color: var(--text-muted);
+}
+
+.tree-leaf .tree-row {
+  padding-left: 4px;
+}
+
+.tree-leaf + .tree-leaf .tree-row {
+  border-top: 1px solid var(--border);
+}
+
+.tree-empty {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
 .archived summary {
   cursor: pointer;
   padding: 8px 0;

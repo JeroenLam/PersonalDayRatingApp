@@ -78,7 +78,7 @@ The single user (the owner of the host) uses the app:
 | FR-C9 | Changing a rating's min or max must not silently discard existing values. Values outside the new range are shown with a warning. |
 | FR-C10 | The icon picker supports searching the MDI icon set by name and shows a preview. The chosen icon is stored by its MDI name (e.g. `mdi-sleep`). |
 | FR-C11 | The app ships with starter categories the user can edit or remove on first run (e.g. Day score, Sleep score, Was sick, Worked from home, Ate healthy, Goals for tomorrow, Reflection). **[ASSUMPTION]** |
-| FR-C13 | The user can create, rename, reorder and delete **groups** (e.g. Work, Health, Sleep). Any category can be placed in at most one group. Deleting a group ungroups its categories; no values are lost. |
+| FR-C13 | The user can create, rename, reorder and delete **groups** (e.g. Work, Health, Sleep). Any category can be placed in at most one group. Deleting a group ungroups its categories; no values are lost. Settings shows groups and their categories as one tree (group rows tinted, categories nested below with tree lines, ungrouped ones under "Not in a group"); categories are reordered within their group. |
 | FR-C12 | A text category may reflect on another text category. The reflecting category's header reads `Reflection <title>`, where `<title>` is the name of the linked category. The linked category must be a text category; a category cannot link to itself. |
 
 ### 4.2 Daily entries
