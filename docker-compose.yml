@@ -12,6 +12,7 @@ services:
       DIARY_RESET_PASSWORD: ${DIARY_RESET_PASSWORD:-false}
       TRUST_PROXY: ${TRUST_PROXY:-false}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      PUSH_SUBJECT: ${PUSH_SUBJECT:-}
     volumes:
       - diary-data:/data
 

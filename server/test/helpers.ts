@@ -4,6 +4,7 @@ import { loadConfig, type Config } from '../src/config';
 import { migrate, openDatabase, type Db } from '../src/db/database';
 import { seedIfEmpty } from '../src/seed';
 import { initPassword } from '../src/services/auth';
+import type { PushSender } from '../src/services/push';
 
 export const TEST_PASSWORD = 'test-password';
 
@@ -23,13 +24,17 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
  * in first and `call` sends the session cookie.
  */
 export async function createTestApp(
-  opts: { seed?: boolean; config?: Partial<Config>; login?: boolean } = {},
+  opts: { seed?: boolean; config?: Partial<Config>; login?: boolean; pushSender?: PushSender } = {},
 ): Promise<TestContext> {
   const db = openDatabase(':memory:');
   migrate(db);
   if (opts.seed) seedIfEmpty(db);
   await initPassword(db, TEST_PASSWORD, false);
-  const app = await buildApp({ config: testConfig(opts.config), db });
+  const app = await buildApp({
+    config: testConfig(opts.config),
+    db,
+    pushSender: opts.pushSender ?? (async () => undefined),
+  });
   let cookie: string | undefined;
   if (opts.login !== false) {
     const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { password: TEST_PASSWORD } });

@@ -12,16 +12,21 @@ import { categoryRoutes } from './routes/categories';
 import { dayRoutes } from './routes/days';
 import { groupRoutes } from './routes/groups';
 import { exportRoutes } from './routes/export';
+import { notificationRoutes } from './routes/notifications';
+import { webPushSender, type PushSender } from './services/push';
 import { summaryRoutes } from './routes/summary';
 import { testingRoutes } from './routes/testing';
 
 export interface AppOptions {
   config: Config;
   db: Db;
+  /** Sends push notifications; tests pass a fake. */
+  pushSender?: PushSender;
 }
 
 /** Build the Fastify app. Kept separate from `server.ts` so tests can use `inject`. */
-export async function buildApp({ config, db }: AppOptions): Promise<FastifyInstance> {
+export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
+  const { config, db } = opts;
   const app = Fastify({
     trustProxy: config.trustProxy,
     logger: {
@@ -49,6 +54,7 @@ export async function buildApp({ config, db }: AppOptions): Promise<FastifyInsta
   dayRoutes(app, db);
   summaryRoutes(app, db);
   exportRoutes(app, db);
+  notificationRoutes(app, db, opts.pushSender ?? webPushSender(db, config));
   if (config.testApi) testingRoutes(app, db, config);
 
   await registerStatic(app, config.staticDir);

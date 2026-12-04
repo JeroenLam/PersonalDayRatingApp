@@ -45,7 +45,7 @@ password" screen.
 
 ## Health
 
-`GET /api/health` → `{ "status": "ok", "version": "1.1.0" }`. Never requires a login.
+`GET /api/health` → `{ "status": "ok", "version": "1.2.0" }`. Never requires a login.
 
 ## Categories
 
@@ -188,3 +188,31 @@ are ignored, not counted as zero; `average` is rounded to two decimals and is
   ]
 }
 ```
+
+## Reminders and notifications
+
+Reminders are sent by the server as Web Push messages (VAPID). The key pair is
+generated on first start and stored in the database; exports do not include it.
+
+| Method and path | Body | Result |
+|---|---|---|
+| `GET /api/notifications` | | `{ publicKey, timeZone, reminders: Reminder[], devices: PushDevice[] }` |
+| `PUT /api/notifications/time-zone` | `{ timeZone }` (IANA, e.g. `Europe/Amsterdam`) | `{ timeZone }`. The web app sends the browser's zone |
+| `POST /api/notifications/devices` | `PushSubscription.toJSON()` fields `{ endpoint, keys: { p256dh, auth } }` and `label` | `201 PushDevice`. The same endpoint again updates it |
+| `POST /api/notifications/devices/remove` | `{ endpoint }` | `{ removed }`. Used when a browser turns notifications off |
+| `DELETE /api/notifications/devices/:id` | | `204` |
+| `POST /api/notifications/test` | | `{ sent, failed, removed }`; `removed` counts expired subscriptions |
+| `POST /api/reminders` | `{ time, days?, onlyIfNotFilled?, message?, enabled? }` | `201 Reminder` |
+| `PUT /api/reminders/:id` | any of the fields above | `Reminder` |
+| `DELETE /api/reminders/:id` | | `204` |
+
+`Reminder` is `{ id, time: "HH:MM", days: number[], onlyIfNotFilled, message, enabled, createdAt, updatedAt }`
+with `days` 0 = Monday … 6 = Sunday (default all seven). `PushDevice` is
+`{ id, label, createdAt, lastSuccessAt }`; endpoints and keys are never returned.
+
+The server checks every 30 seconds. A reminder is due on its days from its time
+until 15 minutes later, in the stored time zone, at most once per day; with
+`onlyIfNotFilled` it is skipped when that day has a value. The notification
+payload is `{ title, body, url, tag }`; the service worker shows it and opens
+`url` when tapped.
+

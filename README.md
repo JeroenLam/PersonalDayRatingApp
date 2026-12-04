@@ -48,6 +48,7 @@ To build the image yourself instead: `docker compose up -d --build`.
 | `DIARY_RESET_PASSWORD` | `false` | `true` overwrites the stored password with `DIARY_PASSWORD` (or the default `changeme` when that is empty) and signs out all devices. Use it once if you forget the password, then set it back |
 | `TRUST_PROXY` | `false` | Set to `true` behind a reverse proxy, so the app sees the real client IP and HTTPS |
 | `DIARY_PORT` | `8080` | Host port in `docker-compose.yml` |
+| `PUSH_SUBJECT` | `mailto:day-rater-diary@example.com` | Contact (`mailto:` or `https:`) sent to push services with reminders. Use your own address |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. Diary content is never logged |
 
 ### HTTPS with a reverse proxy
@@ -96,6 +97,36 @@ Open the HTTPS address in the phone's browser and log in.
 
 The installed app opens full screen and keeps you logged in. It needs a
 connection to your server (at home or over WireGuard) to load and save data.
+
+## Reminders (notifications)
+
+Settings → Reminders sets daily notifications:
+
+- **Time and frequency:** every day, weekdays, weekend, or chosen days. Add as
+  many reminders as you like, for example one in the evening and a catch-up
+  in the morning.
+- **Only if the day is not filled in yet:** skips the reminder when you have
+  already written something that day.
+- **Message:** optional text instead of the default.
+
+Each device turns notifications on for itself with *Turn on notifications*
+(and can send a test). They arrive even when the app is closed.
+
+What it needs:
+
+- **HTTPS** (see the reverse proxy above).
+- **iPhone/iPad:** iOS 16.4 or later, and the app added to the Home Screen;
+  turn notifications on from the installed app.
+- **Outgoing internet access from the server** to the browsers' push services
+  (`fcm.googleapis.com` for Chrome/Android, `web.push.apple.com` for Safari/iOS,
+  `updates.push.services.mozilla.com` for Firefox). Notifications go through
+  these services; they contain only the reminder text, encrypted for your
+  device. Your phone does not need to reach your server to receive them.
+  If the server can only go out through a proxy, set `HTTPS_PROXY`.
+
+Times follow the time zone of the browser where you last opened the reminder
+settings. A reminder that could not be sent on time (server restarting) is
+still sent up to 15 minutes late.
 
 ## Updating
 

@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { CATEGORY_KINDS, type Category, type CategoryKind, type EntryValue } from './types';
 import { isValidDate } from './dates';
-import { NAME_MAX, PLACEHOLDER_MAX, TEXT_MAX, RATING_DEFAULT_MIN, RATING_DEFAULT_MAX, RATING_LIMIT, PASSWORD_MIN, DEFAULT_PASSWORD, ICON_RE, GROUP_NAME_MAX } from './fields';
+import { NAME_MAX, PLACEHOLDER_MAX, TEXT_MAX, RATING_DEFAULT_MIN, RATING_DEFAULT_MAX, RATING_LIMIT, PASSWORD_MIN, DEFAULT_PASSWORD, ICON_RE, REMINDER_MESSAGE_MAX, GROUP_NAME_MAX } from './fields';
 
-export { NAME_MAX, PLACEHOLDER_MAX, TEXT_MAX, RATING_DEFAULT_MIN, RATING_DEFAULT_MAX, RATING_LIMIT, PASSWORD_MIN, DEFAULT_PASSWORD, ICON_RE, GROUP_NAME_MAX, fieldTitle } from './fields';
+export { NAME_MAX, PLACEHOLDER_MAX, TEXT_MAX, RATING_DEFAULT_MIN, RATING_DEFAULT_MAX, RATING_LIMIT, PASSWORD_MIN, DEFAULT_PASSWORD, ICON_RE, REMINDER_MESSAGE_MAX, GROUP_NAME_MAX, fieldTitle } from './fields';
 
 const ratingBound = z.number().int().min(-RATING_LIMIT).max(RATING_LIMIT);
 
@@ -105,3 +105,64 @@ export function validateValue(category: Pick<Category, 'kind' | 'minValue' | 'ma
   }
 }
 
+
+// ---- Notifications ----
+
+export const timeOfDaySchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Expected a time as HH:MM');
+
+const daysSchema = z
+  .array(z.number().int().min(0).max(6))
+  .min(1, 'Choose at least one day')
+  .max(7)
+  .transform((days) => [...new Set(days)].sort((a, b) => a - b));
+
+export const reminderCreateSchema = z.object({
+  time: timeOfDaySchema,
+  days: daysSchema.default([0, 1, 2, 3, 4, 5, 6]),
+  onlyIfNotFilled: z.boolean().default(false),
+  message: z
+    .string()
+    .trim()
+    .max(REMINDER_MESSAGE_MAX)
+    .nullable()
+    .optional()
+    .transform((m) => (m ? m : null)),
+  enabled: z.boolean().default(true),
+});
+export type ReminderCreateInput = z.input<typeof reminderCreateSchema>;
+
+export const reminderUpdateSchema = z.object({
+  time: timeOfDaySchema.optional(),
+  days: daysSchema.optional(),
+  onlyIfNotFilled: z.boolean().optional(),
+  message: z
+    .string()
+    .trim()
+    .max(REMINDER_MESSAGE_MAX)
+    .nullable()
+    .optional()
+    .transform((m) => (m === undefined ? undefined : m || null)),
+  enabled: z.boolean().optional(),
+});
+export type ReminderUpdateInput = z.input<typeof reminderUpdateSchema>;
+
+export function isValidTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const timeZoneSchema = z.object({
+  timeZone: z.string().min(1).max(100).refine(isValidTimeZone, 'Unknown time zone'),
+});
+
+export const pushSubscriptionSchema = z.object({
+  endpoint: z.string().url().startsWith('https://').max(2000),
+  keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
+  label: z.string().trim().min(1).max(60).default('This device'),
+});
+
+export const pushUnsubscribeSchema = z.object({ endpoint: z.string().max(2000) });

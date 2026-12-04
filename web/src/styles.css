@@ -1450,3 +1450,113 @@ textarea {
   text-align: center;
   margin: 24px 0 8px;
 }
+
+/* ---- Reminders ---- */
+.reminder-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.reminder-card,
+.device-card {
+  display: grid;
+  gap: 12px;
+}
+.device-card {
+  margin-bottom: 12px;
+}
+.device-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.device-card p {
+  margin: 0;
+}
+.reminder-card.disabled > :not(.reminder-row) {
+  opacity: 0.6;
+}
+.reminder-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 9rem) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+.reminder-toggle,
+.checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.checkbox-row {
+  font-weight: normal;
+}
+.reminder-toggle input,
+.checkbox-row input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+}
+.day-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.day-chip {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.day-chip[aria-pressed='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-text);
+  font-weight: 600;
+}
+.button.subtle.danger-text,
+.danger-text {
+  color: var(--danger);
+}
+.device-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--primary);
+}
+.device-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.device-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border);
+}
+.device-list li:last-child {
+  border-bottom: 0;
+}
+.device-list .icon-button {
+  margin-left: auto;
+}
+@media (max-width: 420px) {
+  .reminder-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .reminder-toggle {
+    grid-column: 1 / -1;
+  }
+}

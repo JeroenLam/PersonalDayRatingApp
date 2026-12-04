@@ -137,3 +137,42 @@ export interface ExportFile {
   /** Every day with at least one value, oldest first. Keys of `values` are category ids. */
   days: { date: string; values: Record<string, RecordedValue> }[];
 }
+
+/** A daily reminder. `days` are weekdays, Monday first: 0 = Monday … 6 = Sunday. */
+export interface Reminder {
+  id: number;
+  /** Local time as HH:MM (24 hours), in the time zone of the notification settings. */
+  time: string;
+  days: number[];
+  /** Skip the reminder when that day already has a value. */
+  onlyIfNotFilled: boolean;
+  /** Notification text; null uses the default. */
+  message: string | null;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A device (browser) that receives push notifications. */
+export interface PushDevice {
+  id: number;
+  label: string;
+  createdAt: string;
+  lastSuccessAt: string | null;
+}
+
+export interface NotificationSettings {
+  /** VAPID public key for PushManager.subscribe. */
+  publicKey: string;
+  /** IANA time zone the reminder times are in. */
+  timeZone: string;
+  reminders: Reminder[];
+  devices: PushDevice[];
+}
+
+export interface PushResult {
+  sent: number;
+  failed: number;
+  /** Devices removed because their push subscription has expired. */
+  removed: number;
+}

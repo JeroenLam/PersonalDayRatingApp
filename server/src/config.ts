@@ -18,6 +18,10 @@ export interface Config {
   logLevel: string;
   /** Enables POST /api/test/reset for end-to-end tests. Never enable in production. */
   testApi: boolean;
+  /** Contact for push services (VAPID `sub`): a mailto: or https: URL. */
+  pushSubject: string;
+  /** Proxy for outgoing push requests, from HTTPS_PROXY. */
+  pushProxy: string | null;
 }
 
 function bool(value: string | undefined, fallback: boolean): boolean {
@@ -39,5 +43,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     seed: bool(env.SEED_STARTER_CATEGORIES, true),
     logLevel: env.LOG_LEVEL ?? 'info',
     testApi: bool(env.E2E_TEST_API, false),
+    pushSubject: env.PUSH_SUBJECT || 'mailto:day-rater-diary@example.com',
+    pushProxy: env.HTTPS_PROXY || env.https_proxy || null,
   };
 }

@@ -75,4 +75,30 @@ export const migrations: Migration[] = [
       ALTER TABLE category ADD COLUMN group_id INTEGER REFERENCES category_group(id) ON DELETE SET NULL;
     `,
   },
+  {
+    version: 3,
+    name: 'reminders and push subscriptions',
+    sql: `
+      CREATE TABLE reminder (
+        id                 INTEGER PRIMARY KEY,
+        time               TEXT NOT NULL CHECK (time GLOB '[0-2][0-9]:[0-5][0-9]'),
+        days               TEXT NOT NULL,
+        only_if_not_filled INTEGER NOT NULL DEFAULT 0 CHECK (only_if_not_filled IN (0, 1)),
+        message            TEXT,
+        enabled            INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+        last_sent_date     TEXT,
+        created_at         TEXT NOT NULL,
+        updated_at         TEXT NOT NULL
+      );
+      CREATE TABLE push_subscription (
+        id              INTEGER PRIMARY KEY,
+        endpoint        TEXT NOT NULL UNIQUE,
+        p256dh          TEXT NOT NULL,
+        auth            TEXT NOT NULL,
+        label           TEXT NOT NULL,
+        created_at      TEXT NOT NULL,
+        last_success_at TEXT
+      );
+    `,
+  },
 ];

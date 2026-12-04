@@ -13,7 +13,7 @@ import { SETTING_PASSWORD_HASH, SETTING_PASSWORD_SOURCE } from '../services/sett
 export function testingRoutes(app: FastifyInstance, db: Db, config: Config): void {
   app.post('/api/test/reset', async () => {
     transaction(db, () => {
-      db.exec('DELETE FROM entry_value; DELETE FROM day; DELETE FROM category; DELETE FROM category_group;');
+      db.exec('DELETE FROM entry_value; DELETE FROM day; DELETE FROM category; DELETE FROM category_group; DELETE FROM reminder; DELETE FROM push_subscription;');
       db.prepare('DELETE FROM settings WHERE key NOT IN (?, ?)').run(SETTING_PASSWORD_HASH, SETTING_PASSWORD_SOURCE);
     });
     seedIfEmpty(db);

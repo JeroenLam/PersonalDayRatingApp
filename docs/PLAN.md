@@ -22,6 +22,7 @@ All stages are implemented (version 1.0.0, see `CHANGELOG.md`).
 | 8 Trends | #29, #30 | Done |
 | 9 Polish and release | #31 to #34 | Done: axe finds no WCAG 2.1 AA violations; Today interactive in 0.84 s on an emulated mid-range phone; CI publishes the image to GHCR on every push |
 | Follow-up (1.1.0) | | Image built, smoke-tested and published by CI; default password with forced change at first login (FR-A6) |
+| Follow-up (1.2.0) | | Daily reminders with Web Push: configurable times, frequency, message and "only if not filled in" (FR-N1 to FR-N5) |
 
 ## 1. Approach
 

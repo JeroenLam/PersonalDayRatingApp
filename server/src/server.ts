@@ -5,6 +5,8 @@ import { migrate, openDatabase } from './db/database';
 import { seedIfEmpty } from './seed';
 import { DEFAULT_PASSWORD } from '@shared/fields';
 import { initPassword } from './services/auth';
+import { webPushSender } from './services/push';
+import { startReminderScheduler } from './services/reminders';
 
 const config = loadConfig();
 const db = openDatabase(path.join(config.dataDir, 'diary.db'));
@@ -23,8 +25,11 @@ if (config.resetPassword) app.log.warn('DIARY_RESET_PASSWORD is set: unset it so
 if (applied.length) app.log.info(`Applied migrations: ${applied.join(', ')}`);
 if (seeded) app.log.info('Seeded starter categories');
 
+const stopReminders = startReminderScheduler(db, webPushSender(db, config), app.log);
+
 const shutdown = async (signal: string) => {
   app.log.info(`Received ${signal}, shutting down`);
+  stopReminders();
   await app.close();
   db.close();
   process.exit(0);

@@ -3,6 +3,7 @@ import { CategoriesSection } from './settings/CategoriesSection';
 import { AppearanceSection } from './settings/AppearanceSection';
 import { GroupsSection } from './settings/GroupsSection';
 import { DataSection } from './settings/DataSection';
+import { RemindersSection } from './settings/RemindersSection';
 import { SecuritySection } from './settings/SecuritySection';
 
 export function SettingsPage() {
@@ -11,6 +12,7 @@ export function SettingsPage() {
       <h1>Settings</h1>
       <CategoriesSection />
       <GroupsSection />
+      <RemindersSection />
       <DataSection />
       <AppearanceSection />
       <SecuritySection />

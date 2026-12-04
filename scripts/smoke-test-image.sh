@@ -36,6 +36,8 @@ expect "default password works" '"mustChangePassword":true' "$(api POST /api/aut
 expect "data blocked until password changed" 'password_change_required' "$(api GET /api/categories)"
 expect "password change" ' 200' "$(api POST /api/auth/password '{"currentPassword":"changeme","newPassword":"smoke-test-pass"}')"
 expect "data available afterwards" '"Day score"' "$(api GET /api/categories)"
+expect "push keys and reminders" '"publicKey":"' "$(api GET /api/notifications)"
+expect "reminder can be created" '"time":"20:00"' "$(api POST /api/reminders '{"time":"20:00","onlyIfNotFilled":true}')"
 expect "default password no longer works" ' 401' "$(api POST /api/auth/login '{"password":"changeme"}')"
 expect "backup script" '/data/backups/' "$(docker exec "$NAME" npm run backup --silent)"
 echo "Image $IMAGE passed the smoke test"

@@ -6,12 +6,16 @@ import type {
   DayResponse,
   EntryValue,
   HistoryResponse,
+  NotificationSettings,
+  PushDevice,
+  PushResult,
+  Reminder,
   SettingsResponse,
   StatsResponse,
   SummaryResponse,
   ValuesResponse,
 } from '@shared/types';
-import type { CategoryCreateInput, CategoryUpdateInput } from '@shared/validation';
+import type { CategoryCreateInput, CategoryUpdateInput, ReminderCreateInput, ReminderUpdateInput } from '@shared/validation';
 
 /** Fired on any 401 so the app can show the login screen. */
 export const UNAUTHORIZED_EVENT = 'diary:unauthorized';
@@ -110,4 +114,17 @@ export const api = {
   setTrackingStart: (date: string | null) =>
     request<SettingsResponse>('PUT', '/api/settings/tracking-start', { date }),
   stats: (today: string) => request<StatsResponse>('GET', `/api/stats${qs({ today })}`),
+
+  // Notifications
+  notifications: () => request<NotificationSettings>('GET', '/api/notifications'),
+  setTimeZone: (timeZone: string) => request<{ timeZone: string }>('PUT', '/api/notifications/time-zone', { timeZone }),
+  addDevice: (subscription: { endpoint: string; keys: { p256dh: string; auth: string } }, label: string) =>
+    request<PushDevice>('POST', '/api/notifications/devices', { ...subscription, label }),
+  removeDeviceByEndpoint: (endpoint: string) =>
+    request<{ removed: number }>('POST', '/api/notifications/devices/remove', { endpoint }),
+  removeDevice: (id: number) => request<void>('DELETE', `/api/notifications/devices/${id}`),
+  testNotification: () => request<PushResult>('POST', '/api/notifications/test'),
+  createReminder: (input: ReminderCreateInput) => request<Reminder>('POST', '/api/reminders', input),
+  updateReminder: (id: number, input: ReminderUpdateInput) => request<Reminder>('PUT', `/api/reminders/${id}`, input),
+  deleteReminder: (id: number) => request<void>('DELETE', `/api/reminders/${id}`),
 };

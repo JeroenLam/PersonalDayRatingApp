@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 (2026-12-04)
+
+- Daily reminders as push notifications, also when the app is closed.
+  Settings → Reminders: any number of reminders, each with its own time,
+  frequency (every day, weekdays, weekend or chosen days), optional message
+  and "only if the day is not filled in yet". Each device (phone, tablet,
+  computer) turns notifications on for itself; a test button sends one now.
+- The server sends them with Web Push (VAPID keys are generated on first
+  start); times follow the time zone of the browser used in Settings.
+
 ## 1.1.0 (2026-12-04)
 
 - CI builds the Docker image on every push, smoke-tests it, and publishes it
