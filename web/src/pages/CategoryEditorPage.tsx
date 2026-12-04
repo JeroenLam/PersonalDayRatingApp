@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useId, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { CATEGORY_KINDS, type Category, type CategoryKind } from '@shared/types';
+import { CATEGORY_KINDS, type Category, type CategoryKind, type RatingStyle } from '@shared/types';
 import { NAME_MAX, PLACEHOLDER_MAX, RATING_DEFAULT_MAX, RATING_DEFAULT_MIN } from '@shared/fields';
 import { api } from '../api/client';
 import { Confirm } from '../components/Confirm';
 import { Icon } from '../components/Icon';
+import { MAX_BUTTON_STEPS } from '../components/inputs';
 import { useCategories } from '../state/categories';
 
 const IconPicker = lazy(() => import('../components/IconPicker'));
@@ -24,6 +25,9 @@ interface FormState {
   placeholder: string;
   reflectsCategoryId: string;
   groupId: string;
+  ratingStyle: RatingStyle;
+  /** null: the default for the kind (text full width, the rest half). */
+  fullWidth: boolean | null;
 }
 
 function initialForm(c?: Category, defaults: { kind?: string | null; group?: string | null } = {}): FormState {
@@ -37,6 +41,8 @@ function initialForm(c?: Category, defaults: { kind?: string | null; group?: str
     placeholder: c?.placeholder ?? '',
     reflectsCategoryId: c?.reflectsCategoryId ? String(c.reflectsCategoryId) : '',
     groupId: c ? (c.groupId ? String(c.groupId) : '') : (defaults.group ?? ''),
+    ratingStyle: c?.ratingStyle ?? 'buttons',
+    fullWidth: c ? c.fullWidth : null,
   };
 }
 
@@ -59,7 +65,15 @@ export function CategoryEditorPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
-  const ids = { name: useId(), min: useId(), max: useId(), placeholder: useId(), reflects: useId(), group: useId() };
+  const ids = {
+    name: useId(),
+    min: useId(),
+    max: useId(),
+    placeholder: useId(),
+    reflects: useId(),
+    group: useId(),
+    fullWidth: useId(),
+  };
 
   // Fill the form once the category list has loaded.
   useEffect(() => {
@@ -77,12 +91,16 @@ export function CategoryEditorPage() {
   const linkTargets = all.filter((c) => c.kind === 'text' && c.id !== existing?.id);
   const min = Number.parseInt(form.min, 10);
   const max = Number.parseInt(form.max, 10);
+  const fullWidth = form.fullWidth ?? form.kind === 'text';
+  const tooManyForButtons = Number.isInteger(min) && Number.isInteger(max) && max - min + 1 > MAX_BUTTON_STEPS;
+  const selectedGroup = groups.find((g) => String(g.id) === form.groupId);
 
   const payload = () => ({
     name: form.name.trim(),
     icon: form.icon,
     groupId: form.groupId ? Number(form.groupId) : null,
-    ...(form.kind === 'rating' ? { minValue: min, maxValue: max } : {}),
+    fullWidth,
+    ...(form.kind === 'rating' ? { minValue: min, maxValue: max, ratingStyle: form.ratingStyle } : {}),
     ...(form.kind === 'text'
       ? {
           placeholder: form.placeholder.trim() || null,
@@ -232,6 +250,32 @@ export function CategoryEditorPage() {
           </div>
         )}
 
+        {form.kind === 'rating' && (
+          <fieldset className="form-row">
+            <legend>Input</legend>
+            <div className="segmented">
+              {(['buttons', 'slider'] as const).map((style) => (
+                <label key={style} className={form.ratingStyle === style ? 'selected' : ''}>
+                  <input
+                    type="radio"
+                    name="ratingStyle"
+                    value={style}
+                    checked={form.ratingStyle === style}
+                    onChange={() => set('ratingStyle', style)}
+                  />
+                  <Icon name={style === 'buttons' ? 'mdi-numeric' : 'mdi-tune-variant'} />
+                  {style === 'buttons' ? 'Buttons' : 'Slider'}
+                </label>
+              ))}
+            </div>
+            {tooManyForButtons && form.ratingStyle === 'buttons' && (
+              <small className="muted">
+                Ranges of more than {MAX_BUTTON_STEPS} values always use a slider, as the buttons would not fit.
+              </small>
+            )}
+          </fieldset>
+        )}
+
         {form.kind === 'text' && (
           <>
             <div className="form-row">
@@ -283,7 +327,27 @@ export function CategoryEditorPage() {
               </option>
             ))}
           </select>
-          <small className="muted">Groups are managed in Settings, below the category list.</small>
+          <small className="muted">Groups are managed in Settings, in the categories and groups tree.</small>
+        </div>
+
+        <div className="form-row">
+          <label className="check-row" htmlFor={ids.fullWidth}>
+            <input
+              id={ids.fullWidth}
+              type="checkbox"
+              checked={fullWidth}
+              onChange={(e) => set('fullWidth', e.target.checked)}
+            />
+            Full width
+          </label>
+          <small className="muted">
+            On wide screens the day page has two columns. A full-width field spans both
+            {selectedGroup && !selectedGroup.fullWidth
+              ? `. The group “${selectedGroup.name}” is half width, so its fields always use its full width; make the group full width in Settings to place them side by side.`
+              : selectedGroup
+                ? ` columns of the group “${selectedGroup.name}”.`
+                : '.'}
+          </small>
         </div>
 
         <fieldset className="form-row">

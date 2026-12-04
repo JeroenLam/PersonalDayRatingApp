@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { RatingInput, TextInput } from '../src/components/inputs';
@@ -38,6 +38,24 @@ describe('RatingInput', () => {
   it('uses a slider for large ranges', () => {
     render(<RatingInput labelledBy="x" value={50} min={0} max={100} onChange={() => {}} />);
     expect(screen.getByRole('slider')).toHaveValue('50');
+  });
+
+  it('uses a slider for a small range when chosen', async () => {
+    const onChange = vi.fn();
+    render(<RatingInput labelledBy="x" value={null} min={1} max={10} display="slider" onChange={onChange} />);
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    const slider = screen.getByRole('slider');
+    expect(slider).toHaveAttribute('aria-valuetext', 'Not recorded');
+    fireEvent.change(slider, { target: { value: '7' } });
+    expect(onChange).toHaveBeenCalledWith(7);
+  });
+
+  it('offers to clear a value set with the slider', async () => {
+    const onChange = vi.fn();
+    render(<RatingInput labelledBy="x" value={7} min={1} max={10} display="slider" onChange={onChange} />);
+    expect(screen.getByText('7')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(onChange).toHaveBeenCalledWith(null);
   });
 });
 

@@ -92,6 +92,8 @@ export const api = {
   groups: () => request<CategoryGroup[]>('GET', '/api/groups'),
   createGroup: (name: string) => request<CategoryGroup>('POST', '/api/groups', { name }),
   renameGroup: (id: number, name: string) => request<CategoryGroup>('PATCH', `/api/groups/${id}`, { name }),
+  setGroupFullWidth: (id: number, fullWidth: boolean) =>
+    request<CategoryGroup>('PATCH', `/api/groups/${id}`, { fullWidth }),
   deleteGroup: (id: number) => request<{ ungroupedCategories: number }>('DELETE', `/api/groups/${id}`),
   reorderGroups: (ids: number[]) => request<CategoryGroup[]>('PUT', '/api/groups/order', { ids }),
 

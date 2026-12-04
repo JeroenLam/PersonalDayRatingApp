@@ -16,12 +16,14 @@ const cat = (id: number, kind: Category['kind'], groupId: number | null = null):
   placeholder: null,
   reflectsCategoryId: null,
   groupId,
+  ratingStyle: 'buttons',
+  fullWidth: false,
   sortOrder: id,
   archived: false,
   createdAt: '',
   updatedAt: '',
 });
-const group = (id: number, name: string): CategoryGroup => ({ id, name, sortOrder: id, createdAt: '', updatedAt: '' });
+const group = (id: number, name: string): CategoryGroup => ({ id, name, fullWidth: false, sortOrder: id, createdAt: '', updatedAt: '' });
 
 describe('buildDayLayout', () => {
   it('orders ungrouped ratings, groups, ungrouped yes/no, then ungrouped text', () => {

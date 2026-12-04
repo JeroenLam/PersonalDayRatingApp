@@ -6,18 +6,23 @@ interface RatingInputProps {
   value: number | null;
   min: number;
   max: number;
+  /** `slider` always shows a slider; `buttons` shows buttons for up to 11 steps. */
+  display?: 'buttons' | 'slider';
   onChange: (value: number | null) => void;
 }
 
+/** Ranges with more steps than this always use a slider: the buttons would not fit. */
+export const MAX_BUTTON_STEPS = 11;
+
 /**
- * Whole-number rating. Small ranges (up to 11 steps) show a row of buttons;
- * larger ranges show a slider with a numeric readout.
+ * Whole-number rating: a row of buttons, or a slider with a numeric readout
+ * when chosen or when the range is too large for buttons.
  */
-export function RatingInput({ labelledBy, value, min, max, onChange }: RatingInputProps) {
+export function RatingInput({ labelledBy, value, min, max, display = 'buttons', onChange }: RatingInputProps) {
   const steps = max - min + 1;
   const outOfRange = value !== null && (value < min || value > max);
 
-  if (steps > 11) {
+  if (display === 'slider' || steps > MAX_BUTTON_STEPS) {
     return (
       <div className="rating-slider">
         <input

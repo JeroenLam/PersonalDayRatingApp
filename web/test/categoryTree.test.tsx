@@ -16,12 +16,14 @@ const cat = (id: number, name: string, groupId: number | null, archived = false)
   placeholder: null,
   reflectsCategoryId: null,
   groupId,
+  ratingStyle: 'buttons',
+  fullWidth: false,
   sortOrder: id,
   archived,
   createdAt: '',
   updatedAt: '',
 });
-const group = (id: number, name: string): CategoryGroup => ({ id, name, sortOrder: id, createdAt: '', updatedAt: '' });
+const group = (id: number, name: string): CategoryGroup => ({ id, name, fullWidth: false, sortOrder: id, createdAt: '', updatedAt: '' });
 
 const state = vi.hoisted(() => ({
   value: { all: [] as Category[], active: [] as Category[], groups: [] as CategoryGroup[], reload: async () => {} },

@@ -69,7 +69,7 @@ The single user (the owner of the host) uses the app:
 |----|-------------|
 | FR-C1 | A category has: name (required, unique among active categories), MDI icon name (required), kind, sort order, archived flag. |
 | FR-C2 | Kind is one of `rating`, `boolean`, `text`. |
-| FR-C3 | A `rating` category has a minimum and a maximum whole number. Default 1 to 10 with integer steps. Min and max are configurable per category. |
+| FR-C3 | A `rating` category has a minimum and a maximum whole number. Default 1 to 10 with integer steps. Min and max are configurable per category. It is entered with a row of buttons (default) or a slider, chosen per category; ranges of more than 11 values always use a slider. |
 | FR-C4 | A `boolean` category is stored as yes or no. "Not recorded" is distinct from "no" (see FR-E4). |
 | FR-C5 | A `text` category holds multi-line text and has: a header title (the category name), example text shown as the placeholder inside the empty field, and optionally a link to another text category (see FR-C12). **[ASSUMPTION]** no length limit beyond 10,000 characters. |
 | FR-C6 | The user can create, rename, change icon, reorder (drag or up/down), archive, restore and delete categories. |
@@ -93,7 +93,7 @@ The single user (the owner of the host) uses the app:
 | FR-E6 | Days with no values at all are not shown as entries in History. |
 | FR-E7 | Free-text fields support multi-line input and keep line breaks. |
 | FR-E9 | Yes/no properties are shown compactly as round icon buttons with the name underneath, several per row. Tapping cycles: not recorded → yes (filled green, check badge) → no (red, cross badge, name struck through) → not recorded. |
-| FR-E10 | The day editor shows, in order: ungrouped ratings, then each group as a collapsible card (with a "+" to add a category to that group), then ungrouped yes/no properties in one card, then ungrouped text fields. Collapsed groups are remembered per device and show "n of m recorded". |
+| FR-E10 | The day editor shows, in order: ungrouped ratings, then each group as a collapsible card (with a "+" to add a category to that group), then ungrouped yes/no properties in one card, then ungrouped text fields. Collapsed groups are remembered per device and show "n of m recorded". On wide screens the editor has two columns: each category and each group is half or full width (set per category and per group; text fields default to full width, everything else to half). A full-width group lays its own categories out in two columns the same way. |
 | FR-E8 | For a reflecting text category (FR-C12), the field shows the linked category's value for the previous day as read-only text above the input, labelled with that date. If nothing was recorded, it shows "Nothing recorded for <date>". |
 
 ### 4.3 History

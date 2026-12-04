@@ -10,15 +10,20 @@ interface GroupCardProps {
   addHref?: string;
   /** Shown in the header when collapsed, e.g. "2 of 5 recorded". */
   summary?: string;
+  /** Span the full width of the day page; the body then lays out in two columns. */
+  wide?: boolean;
   children: ReactNode;
 }
 
 /** A titled, collapsible card holding a group of categories. */
-export function GroupCard({ title, collapsed, onToggle, addHref, summary, children }: GroupCardProps) {
+export function GroupCard({ title, collapsed, onToggle, addHref, summary, wide, children }: GroupCardProps) {
   const titleId = useId();
   const bodyId = useId();
   return (
-    <section className={`group-card card${collapsed ? ' collapsed' : ''}`} aria-labelledby={titleId}>
+    <section
+      className={`group-card card${collapsed ? ' collapsed' : ''}${wide ? ' wide' : ''}`}
+      aria-labelledby={titleId}
+    >
       <header className="group-header">
         <h2 id={titleId}>{title}</h2>
         {collapsed && summary && <span className="group-summary">{summary}</span>}

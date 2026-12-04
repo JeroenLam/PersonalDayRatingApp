@@ -1,13 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import { migrate, openDatabase, transaction } from '../src/db/database';
+import { migrations } from '../src/db/migrations';
 
 const now = '2026-01-01T00:00:00.000Z';
 
 describe('migrations', () => {
   it('applies pending migrations once', () => {
     const db = openDatabase(':memory:');
-    expect(migrate(db)).toEqual([1, 2, 3]);
+    expect(migrate(db)).toEqual([1, 2, 3, 4]);
     expect(migrate(db)).toEqual([]);
+  });
+
+  it('makes existing text fields full width when adding layout widths (v4)', () => {
+    const db = openDatabase(':memory:');
+    migrate(db, migrations.filter((m) => m.version < 4));
+    const insert = db.prepare(
+      `INSERT INTO category (name, icon, kind, min_value, max_value, sort_order, created_at, updated_at)
+       VALUES (?, 'mdi-star', ?, ?, ?, 0, ?, ?)`,
+    );
+    insert.run('Score', 'rating', 1, 10, now, now);
+    insert.run('Notes', 'text', null, null, now, now);
+    db.prepare(`INSERT INTO category_group (name, sort_order, created_at, updated_at) VALUES ('Work', 0, ?, ?)`).run(now, now);
+    expect(migrate(db)).toEqual([4]);
+    expect(db.prepare('SELECT name, rating_style, full_width FROM category ORDER BY name').all()).toEqual([
+      { name: 'Notes', rating_style: 'buttons', full_width: 1 },
+      { name: 'Score', rating_style: 'buttons', full_width: 0 },
+    ]);
+    expect(db.prepare('SELECT full_width FROM category_group').get()).toEqual({ full_width: 0 });
   });
 
   it('rolls back a failing migration completely', () => {

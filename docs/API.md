@@ -56,6 +56,7 @@ A category:
   "id": 1, "name": "Day score", "icon": "mdi-emoticon-happy-outline",
   "kind": "rating", "minValue": 1, "maxValue": 10,
   "placeholder": null, "reflectsCategoryId": null, "groupId": 2,
+  "ratingStyle": "buttons", "fullWidth": false,
   "sortOrder": 0, "archived": false,
   "createdAt": "2026-12-03T20:00:00.000Z", "updatedAt": "2026-12-03T20:00:00.000Z"
 }
@@ -66,14 +67,19 @@ A category:
 - Text categories may have `placeholder` (example text) and `reflectsCategoryId`
   (another text category; the field then shows that category's value from the
   previous day and is titled `Reflection <title>`).
+- `ratingStyle` is `buttons` (default) or `slider`; only ratings may use
+  `slider`. Ranges of more than 11 values always show a slider.
+- `fullWidth` makes the field span both columns of the day page on wide
+  screens (or of its group, when the group is full width). It defaults to
+  `true` for text categories and `false` for the others.
 - Names are unique among active categories, ignoring case.
 
 | Method and path | Body / query | Result |
 |-----------------|--------------|--------|
 | `GET /api/categories` | `?includeArchived=true` | Categories in display order |
 | `GET /api/categories/:id` | | One category |
-| `POST /api/categories` | `{ name, icon, kind, minValue?, maxValue?, placeholder?, reflectsCategoryId?, groupId? }` | 201 with the category |
-| `PATCH /api/categories/:id` | Any of `name, icon, minValue, maxValue, placeholder, reflectsCategoryId, groupId` | `{ category, outOfRangeCount }` |
+| `POST /api/categories` | `{ name, icon, kind, minValue?, maxValue?, placeholder?, reflectsCategoryId?, groupId?, ratingStyle?, fullWidth? }` | 201 with the category |
+| `PATCH /api/categories/:id` | Any of `name, icon, minValue, maxValue, placeholder, reflectsCategoryId, groupId, ratingStyle, fullWidth` | `{ category, outOfRangeCount }` |
 | `GET /api/categories/:id/usage` | `?min=&max=` to preview a new range | `{ valueCount, outOfRangeCount }` |
 | `POST /api/categories/:id/archive` | | The category |
 | `POST /api/categories/:id/restore` | | The category (409 `name_taken` if an active one has its name) |
@@ -85,14 +91,16 @@ kept and counted in `outOfRangeCount`.
 
 ## Groups
 
-A group: `{ "id": 2, "name": "Work", "sortOrder": 0, "createdAt": "...", "updatedAt": "..." }`.
-Names are unique, ignoring case, and at most 40 characters.
+A group: `{ "id": 2, "name": "Work", "fullWidth": false, "sortOrder": 0, "createdAt": "...", "updatedAt": "..." }`.
+Names are unique, ignoring case, and at most 40 characters. A full-width group
+spans both columns of the day page and lays its own categories out in two
+columns.
 
 | Method and path | Body | Result |
 |-----------------|------|--------|
 | `GET /api/groups` | | Groups in display order |
-| `POST /api/groups` | `{ name }` | 201 with the group |
-| `PATCH /api/groups/:id` | `{ name }` | The renamed group |
+| `POST /api/groups` | `{ name, fullWidth? }` | 201 with the group |
+| `PATCH /api/groups/:id` | `{ name?, fullWidth? }` (at least one) | The updated group |
 | `DELETE /api/groups/:id` | | `{ ungroupedCategories }`; its categories become ungrouped |
 | `PUT /api/groups/order` | `{ ids: [...] }` | All groups; listed ids first |
 

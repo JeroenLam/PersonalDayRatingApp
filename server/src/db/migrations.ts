@@ -101,4 +101,15 @@ export const migrations: Migration[] = [
       );
     `,
   },
+  {
+    version: 4,
+    name: 'rating style and layout width',
+    sql: `
+      ALTER TABLE category ADD COLUMN rating_style TEXT NOT NULL DEFAULT 'buttons'
+        CHECK (rating_style IN ('buttons', 'slider'));
+      ALTER TABLE category ADD COLUMN full_width INTEGER NOT NULL DEFAULT 0 CHECK (full_width IN (0, 1));
+      UPDATE category SET full_width = 1 WHERE kind = 'text';
+      ALTER TABLE category_group ADD COLUMN full_width INTEGER NOT NULL DEFAULT 0 CHECK (full_width IN (0, 1));
+    `,
+  },
 ];

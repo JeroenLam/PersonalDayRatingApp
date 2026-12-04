@@ -16,6 +16,8 @@ const base: Category = {
   placeholder: 'e.g. walk',
   reflectsCategoryId: null,
   groupId: null,
+  ratingStyle: 'buttons',
+  fullWidth: false,
   sortOrder: 0,
   archived: false,
   createdAt: '',
@@ -37,6 +39,22 @@ afterEach(() => {
 });
 
 describe('CategoryField', () => {
+  it('follows the category’s input style and width', () => {
+    const { container, rerender } = render(<CategoryField category={rating} all={[rating]} date="2026-03-01" initial={4} />);
+    expect(screen.getAllByRole('radio')).toHaveLength(10);
+    expect(container.querySelector('.field')).not.toHaveClass('wide');
+    rerender(
+      <CategoryField
+        category={{ ...rating, ratingStyle: 'slider', fullWidth: true }}
+        all={[rating]}
+        date="2026-03-01"
+        initial={4}
+      />,
+    );
+    expect(screen.getByRole('slider')).toHaveValue('4');
+    expect(container.querySelector('.field')).toHaveClass('wide');
+  });
+
   it('titles a reflecting field and shows the previous day’s text', () => {
     render(
       <CategoryField

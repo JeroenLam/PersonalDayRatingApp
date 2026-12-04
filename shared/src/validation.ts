@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CATEGORY_KINDS, type Category, type CategoryKind, type EntryValue } from './types';
+import { CATEGORY_KINDS, RATING_STYLES, type Category, type CategoryKind, type EntryValue } from './types';
 import { isValidDate } from './dates';
 import { NAME_MAX, PLACEHOLDER_MAX, TEXT_MAX, RATING_DEFAULT_MIN, RATING_DEFAULT_MAX, RATING_LIMIT, PASSWORD_MIN, DEFAULT_PASSWORD, ICON_RE, REMINDER_MESSAGE_MAX, GROUP_NAME_MAX } from './fields';
 
@@ -17,6 +17,8 @@ const categoryFields = {
   placeholder: z.string().max(PLACEHOLDER_MAX).nullable().optional(),
   reflectsCategoryId: z.number().int().positive().nullable().optional(),
   groupId: z.number().int().positive().nullable().optional(),
+  ratingStyle: z.enum(RATING_STYLES).optional(),
+  fullWidth: z.boolean().optional(),
 };
 
 export const categoryCreateSchema = z.object({
@@ -34,10 +36,12 @@ export const categoryOrderSchema = z.object({
 });
 
 
-export const groupCreateSchema = z.object({
-  name: z.string().trim().min(1, 'Name is required').max(GROUP_NAME_MAX),
-});
-export const groupUpdateSchema = groupCreateSchema;
+const groupName = z.string().trim().min(1, 'Name is required').max(GROUP_NAME_MAX);
+export const groupCreateSchema = z.object({ name: groupName, fullWidth: z.boolean().optional() });
+export const groupUpdateSchema = z
+  .object({ name: groupName.optional(), fullWidth: z.boolean().optional() })
+  .refine((v) => v.name !== undefined || v.fullWidth !== undefined, 'Nothing to change');
+export type GroupUpdateInput = z.infer<typeof groupUpdateSchema>;
 export const groupOrderSchema = categoryOrderSchema;
 
 export const valueBodySchema = z.object({

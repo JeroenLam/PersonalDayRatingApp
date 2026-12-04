@@ -17,6 +17,19 @@ describe('groups', () => {
     expect((await t.call('GET', '/api/groups')).body.map((g: { name: string }) => g.name)).toEqual(['Health', 'Job']);
   });
 
+  it('sets a group to full width and back, separately from its name', async () => {
+    const g = await t.call('POST', '/api/groups', { name: 'Work' });
+    expect(g.body.fullWidth).toBe(false);
+    const wide = await t.call('PATCH', `/api/groups/${g.body.id}`, { fullWidth: true });
+    expect(wide.body).toMatchObject({ name: 'Work', fullWidth: true });
+    const renamed = await t.call('PATCH', `/api/groups/${g.body.id}`, { name: 'Job' });
+    expect(renamed.body).toMatchObject({ name: 'Job', fullWidth: true });
+    expect((await t.call('POST', '/api/groups', { name: 'Health', fullWidth: true })).body.fullWidth).toBe(true);
+    expect((await t.call('PATCH', `/api/groups/${g.body.id}`, {})).status).toBe(400);
+    // Renaming to the same name in another case is not a clash with itself.
+    expect((await t.call('PATCH', `/api/groups/${g.body.id}`, { name: 'JOB' })).status).toBe(200);
+  });
+
   it('keeps names unique and validates them', async () => {
     await t.call('POST', '/api/groups', { name: 'Work' });
     expect((await t.call('POST', '/api/groups', { name: 'work' })).status).toBe(409);

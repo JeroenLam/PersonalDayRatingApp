@@ -109,6 +109,41 @@ describe('updating categories', () => {
   });
 });
 
+describe('rating style and width', () => {
+  it('defaults: buttons, text full width and the rest half width', async () => {
+    const rating = await t.call('POST', '/api/categories', { name: 'Mood', icon: 'mdi-star', kind: 'rating' });
+    const text = await t.call('POST', '/api/categories', { name: 'Notes', icon: 'mdi-star', kind: 'text' });
+    const yesNo = await t.call('POST', '/api/categories', { name: 'Ran', icon: 'mdi-star', kind: 'boolean' });
+    expect(rating.body).toMatchObject({ ratingStyle: 'buttons', fullWidth: false });
+    expect(text.body).toMatchObject({ ratingStyle: 'buttons', fullWidth: true });
+    expect(yesNo.body).toMatchObject({ fullWidth: false });
+  });
+
+  it('stores a slider and a width, and keeps them on unrelated updates', async () => {
+    const c = await t.call('POST', '/api/categories', {
+      name: 'Mood',
+      icon: 'mdi-star',
+      kind: 'rating',
+      ratingStyle: 'slider',
+      fullWidth: true,
+    });
+    expect(c.body).toMatchObject({ ratingStyle: 'slider', fullWidth: true });
+    const renamed = await t.call('PATCH', `/api/categories/${c.body.id}`, { name: 'Mood score' });
+    expect(renamed.body.category).toMatchObject({ ratingStyle: 'slider', fullWidth: true });
+    const back = await t.call('PATCH', `/api/categories/${c.body.id}`, { ratingStyle: 'buttons', fullWidth: false });
+    expect(back.body.category).toMatchObject({ ratingStyle: 'buttons', fullWidth: false });
+  });
+
+  it('allows a slider only for ratings, and only known styles', async () => {
+    const bad = await t.call('POST', '/api/categories', { name: 'X', icon: 'mdi-star', kind: 'text', ratingStyle: 'slider' });
+    expect(bad.status).toBe(400);
+    const text = await t.call('POST', '/api/categories', { name: 'Notes', icon: 'mdi-star', kind: 'text' });
+    expect((await t.call('PATCH', `/api/categories/${text.body.id}`, { ratingStyle: 'slider' })).status).toBe(400);
+    const odd = await t.call('POST', '/api/categories', { name: 'Y', icon: 'mdi-star', kind: 'rating', ratingStyle: 'dial' });
+    expect(odd.status).toBe(400);
+  });
+});
+
 describe('archive, restore, delete and reorder', () => {
   it('hides archived categories unless asked', async () => {
     const c = await t.call('POST', '/api/categories', bool);

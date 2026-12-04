@@ -167,6 +167,7 @@ export function DayPage() {
                     : '/settings/categories/new?kind=boolean'
                 }
                 summary={`${recorded} of ${members.length} recorded`}
+                wide={section.type === 'group' && section.group.fullWidth}
               >
                 <BooleanGrid
                   categories={section.booleans}

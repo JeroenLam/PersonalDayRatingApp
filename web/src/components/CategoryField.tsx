@@ -33,7 +33,10 @@ export function CategoryField({ category, all, date, initial, reflection, onSave
   const source = category.reflectsCategoryId ? all.find((c) => c.id === category.reflectsCategoryId) : undefined;
 
   return (
-    <section className={`field ${plain ? 'plain' : 'card'} kind-${category.kind}`} aria-labelledby={titleId}>
+    <section
+      className={`field ${plain ? 'plain' : 'card'} kind-${category.kind}${category.fullWidth ? ' wide' : ''}`}
+      aria-labelledby={titleId}
+    >
       <header className="field-header">
         <Icon name={category.icon} className="field-icon" />
         <h2 id={titleId} className="field-title">
@@ -63,6 +66,7 @@ export function CategoryField({ category, all, date, initial, reflection, onSave
           value={typeof value === 'number' ? value : null}
           min={category.minValue ?? 1}
           max={category.maxValue ?? 10}
+          display={category.ratingStyle}
           onChange={(v) => change(v)}
         />
       )}

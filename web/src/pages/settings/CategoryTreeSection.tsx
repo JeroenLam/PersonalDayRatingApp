@@ -10,9 +10,14 @@ import { useCategories } from '../../state/categories';
 const KIND_TEXT = { rating: 'Rating', boolean: 'Yes / No', text: 'Text' } as const;
 
 function describe(c: Category, all: Category[]): string {
-  if (c.kind === 'rating') return `Rating ${c.minValue}–${c.maxValue}`;
-  if (c.kind === 'text' && c.reflectsCategoryId) return `Text · ${fieldTitle(c, all)}`;
-  return KIND_TEXT[c.kind];
+  const parts: string[] = [KIND_TEXT[c.kind]];
+  if (c.kind === 'rating') {
+    parts[0] = `Rating ${c.minValue}–${c.maxValue}`;
+    if (c.ratingStyle === 'slider') parts.push('slider');
+  }
+  if (c.kind === 'text' && c.reflectsCategoryId) parts.push(fieldTitle(c, all));
+  if (c.fullWidth) parts.push('full width');
+  return parts.join(' · ');
 }
 
 /**
@@ -178,6 +183,7 @@ export function CategoryTreeSection() {
                     <span>{g.name}</span>
                     <small>
                       Group · {groupCount(g)} {groupCount(g) === 1 ? 'category' : 'categories'}
+                      {g.fullWidth ? ' · full width' : ''}
                     </small>
                   </div>
                   <div className="reorder">
@@ -197,6 +203,17 @@ export function CategoryTreeSection() {
                       onClick={() => setEditing({ id: g.id, name: g.name })}
                     >
                       <Icon name="mdi-pencil-outline" />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label={`Full width: ${g.name}`}
+                      aria-pressed={g.fullWidth}
+                      title={g.fullWidth ? 'Full width (tap for half width)' : 'Half width (tap for full width)'}
+                      disabled={busy}
+                      onClick={() => void run(() => api.setGroupFullWidth(g.id, !g.fullWidth))}
+                    >
+                      <Icon name={g.fullWidth ? 'mdi-arrow-collapse-horizontal' : 'mdi-arrow-expand-horizontal'} />
                     </button>
                     <button
                       type="button"

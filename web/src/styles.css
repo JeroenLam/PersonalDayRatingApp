@@ -411,7 +411,19 @@ textarea {
     grid-template-columns: 1fr 1fr;
   }
 
-  .fields .kind-text {
+  /* Categories and groups set to full width span both columns. */
+  .fields > .wide {
+    grid-column: 1 / -1;
+  }
+
+  /* A full-width group lays its categories out in two columns as well. */
+  .group-card.wide .group-body {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+  }
+
+  .group-card.wide .group-body > .wide,
+  .group-card.wide .group-body > .toggle-grid {
     grid-column: 1 / -1;
   }
 }
@@ -1317,6 +1329,20 @@ textarea {
   border: 1px solid var(--border);
 }
 
+.check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.check-row input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+}
+
 /* ---------- Appearance and install ---------- */
 .segmented {
   display: inline-flex;
@@ -1325,6 +1351,11 @@ textarea {
   padding: 4px;
   border-radius: 24px;
   background: var(--surface-2);
+}
+
+.form-row .segmented {
+  justify-self: start;
+  width: fit-content;
 }
 
 .segmented label {

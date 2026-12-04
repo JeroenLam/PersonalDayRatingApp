@@ -3,6 +3,10 @@
 export const CATEGORY_KINDS = ['rating', 'boolean', 'text'] as const;
 export type CategoryKind = (typeof CATEGORY_KINDS)[number];
 
+/** How a rating is entered: a row of number buttons or a slider. */
+export const RATING_STYLES = ['buttons', 'slider'] as const;
+export type RatingStyle = (typeof RATING_STYLES)[number];
+
 export interface Category {
   id: number;
   name: string;
@@ -19,6 +23,10 @@ export interface Category {
   reflectsCategoryId: number | null;
   /** The group the category is shown in, or null for ungrouped. */
   groupId: number | null;
+  /** Rating only: buttons or a slider. Ranges over 11 steps always use a slider. Other kinds: `buttons`. */
+  ratingStyle: RatingStyle;
+  /** Use the full width of its container (the day page or a full-width group) instead of half. */
+  fullWidth: boolean;
   sortOrder: number;
   archived: boolean;
   createdAt: string;
@@ -29,6 +37,8 @@ export interface Category {
 export interface CategoryGroup {
   id: number;
   name: string;
+  /** Use the full width of the day page; its categories can then sit side by side. */
+  fullWidth: boolean;
   sortOrder: number;
   createdAt: string;
   updatedAt: string;

@@ -1,4 +1,4 @@
-import type { Category, CategoryKind, CategoryUsage } from '@shared/types';
+import type { Category, CategoryKind, CategoryUsage, RatingStyle } from '@shared/types';
 import {
   resolveKindFields,
   type CategoryCreateInput,
@@ -17,6 +17,8 @@ interface CategoryRow {
   placeholder: string | null;
   reflects_category_id: number | null;
   group_id: number | null;
+  rating_style: RatingStyle;
+  full_width: number;
   sort_order: number;
   archived_at: string | null;
   created_at: string;
@@ -34,6 +36,8 @@ function toCategory(row: CategoryRow): Category {
     placeholder: row.placeholder,
     reflectsCategoryId: row.reflects_category_id,
     groupId: row.group_id,
+    ratingStyle: row.rating_style,
+    fullWidth: row.full_width === 1,
     sortOrder: row.sort_order,
     archived: row.archived_at !== null,
     createdAt: row.created_at,
@@ -73,6 +77,10 @@ function assertReflectionTarget(db: Db, targetId: number | null, selfId?: number
   if (target.kind !== 'text') throw badRequest('A reflection can only link to a text category');
 }
 
+function assertRatingStyle(kind: CategoryKind, style: RatingStyle | undefined): void {
+  if (style === 'slider' && kind !== 'rating') throw badRequest('Only rating categories can use a slider');
+}
+
 function assertGroup(db: Db, groupId: number | null | undefined): void {
   if (groupId == null) return;
   if (!db.prepare('SELECT 1 FROM category_group WHERE id = ?').get(groupId)) throw badRequest('The group does not exist');
@@ -86,6 +94,7 @@ export function createCategory(db: Db, input: CategoryCreateInput): Category {
     assertNameFree(db, input.name);
     assertReflectionTarget(db, fields.reflectsCategoryId);
     assertGroup(db, input.groupId);
+    assertRatingStyle(input.kind, input.ratingStyle);
     const { next } = db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS next FROM category').get() as {
       next: number;
     };
@@ -93,8 +102,8 @@ export function createCategory(db: Db, input: CategoryCreateInput): Category {
     const result = db
       .prepare(
         `INSERT INTO category (name, icon, kind, min_value, max_value, placeholder, reflects_category_id,
-           group_id, sort_order, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           group_id, rating_style, full_width, sort_order, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         input.name,
@@ -105,6 +114,9 @@ export function createCategory(db: Db, input: CategoryCreateInput): Category {
         fields.placeholder,
         fields.reflectsCategoryId,
         input.groupId ?? null,
+        input.ratingStyle ?? 'buttons',
+        // Text fields need room; everything else starts at half width.
+        (input.fullWidth ?? input.kind === 'text') ? 1 : 0,
         next,
         now,
         now,
@@ -160,10 +172,11 @@ export function updateCategory(
     if (fields.reflectsCategoryId !== current.reflectsCategoryId) assertReflectionTarget(db, fields.reflectsCategoryId, id);
     const groupId = input.groupId !== undefined ? input.groupId : current.groupId;
     if (groupId !== current.groupId) assertGroup(db, groupId);
+    assertRatingStyle(current.kind, input.ratingStyle);
 
     db.prepare(
       `UPDATE category SET name = ?, icon = ?, min_value = ?, max_value = ?, placeholder = ?,
-         reflects_category_id = ?, group_id = ?, updated_at = ? WHERE id = ?`,
+         reflects_category_id = ?, group_id = ?, rating_style = ?, full_width = ?, updated_at = ? WHERE id = ?`,
     ).run(
       name,
       input.icon ?? current.icon,
@@ -172,6 +185,8 @@ export function updateCategory(
       fields.placeholder,
       fields.reflectsCategoryId,
       groupId,
+      input.ratingStyle ?? current.ratingStyle,
+      (input.fullWidth ?? current.fullWidth) ? 1 : 0,
       nowIso(),
       id,
     );

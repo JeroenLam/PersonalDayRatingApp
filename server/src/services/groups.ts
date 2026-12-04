@@ -1,10 +1,12 @@
 import type { CategoryGroup } from '@shared/types';
+import type { GroupUpdateInput } from '@shared/validation';
 import { nowIso, transaction, type Db } from '../db/database';
 import { badRequest, conflict, notFound } from '../errors';
 
 interface GroupRow {
   id: number;
   name: string;
+  full_width: number;
   sort_order: number;
   created_at: string;
   updated_at: string;
@@ -13,6 +15,7 @@ interface GroupRow {
 const toGroup = (r: GroupRow): CategoryGroup => ({
   id: r.id,
   name: r.name,
+  fullWidth: r.full_width === 1,
   sortOrder: r.sort_order,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
@@ -35,7 +38,7 @@ function assertNameFree(db: Db, name: string, exceptId?: number): void {
   if (row) throw conflict('name_taken', `A group named "${name}" already exists`);
 }
 
-export function createGroup(db: Db, name: string): CategoryGroup {
+export function createGroup(db: Db, name: string, fullWidth = false): CategoryGroup {
   return transaction(db, () => {
     assertNameFree(db, name);
     const { next } = db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS next FROM category_group').get() as {
@@ -43,19 +46,31 @@ export function createGroup(db: Db, name: string): CategoryGroup {
     };
     const now = nowIso();
     const res = db
-      .prepare('INSERT INTO category_group (name, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?)')
-      .run(name, next, now, now);
+      .prepare('INSERT INTO category_group (name, full_width, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
+      .run(name, fullWidth ? 1 : 0, next, now, now);
     return getGroup(db, Number(res.lastInsertRowid));
   });
 }
 
-export function renameGroup(db: Db, id: number, name: string): CategoryGroup {
+/** Rename a group and/or change its width. */
+export function updateGroup(db: Db, id: number, input: GroupUpdateInput): CategoryGroup {
   return transaction(db, () => {
-    getGroup(db, id);
-    assertNameFree(db, name, id);
-    db.prepare('UPDATE category_group SET name = ?, updated_at = ? WHERE id = ?').run(name, nowIso(), id);
+    const current = getGroup(db, id);
+    const name = input.name ?? current.name;
+    if (name.toLowerCase() !== current.name.toLowerCase()) assertNameFree(db, name, id);
+    const fullWidth = input.fullWidth ?? current.fullWidth;
+    db.prepare('UPDATE category_group SET name = ?, full_width = ?, updated_at = ? WHERE id = ?').run(
+      name,
+      fullWidth ? 1 : 0,
+      nowIso(),
+      id,
+    );
     return getGroup(db, id);
   });
+}
+
+export function renameGroup(db: Db, id: number, name: string): CategoryGroup {
+  return updateGroup(db, id, { name });
 }
 
 /** Delete a group. Its categories become ungrouped; no values are lost. */

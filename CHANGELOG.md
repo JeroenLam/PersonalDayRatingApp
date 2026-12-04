@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Ratings can use a slider instead of number buttons: choose *Input → Slider*
+  when editing a rating category.
+- Layout width is configurable. On wide screens the day page has two columns;
+  every category has a *Full width* option (text fields start full width,
+  everything else half), and each group has a full/half width button in the
+  Settings tree. A full-width group places its own categories in two columns,
+  where they follow the same setting. Phones keep one column.
 - Settings shows categories as a tree under their groups, like the `tree`
   command: group rows are tinted folders with their own actions (add a
   category to the group, rename, move, delete), categories hang below them
