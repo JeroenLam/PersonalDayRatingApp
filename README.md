@@ -1,4 +1,4 @@
-# Day Rater Diary
+# Personal Day Rating App
 
 A self-hosted, single-user daily diary that runs in Docker and installs as a PWA
 on your phone. Track daily ratings (day score, sleep score), yes/no properties
