@@ -13,6 +13,7 @@ services:
       TRUST_PROXY: ${TRUST_PROXY:-false}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       PUSH_SUBJECT: ${PUSH_SUBJECT:-}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
     volumes:
       - diary-data:/data
 

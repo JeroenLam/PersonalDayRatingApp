@@ -8,37 +8,88 @@ own server.
 
 See [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md), [`docs/PLAN.md`](docs/PLAN.md) and the [API reference](docs/API.md).
 
-## Getting started
+## Installation
 
-You need a machine at home with Docker (a NAS, a Raspberry Pi 4 or newer, or
-any Linux box), and for phone use a reverse proxy with HTTPS (see below).
+You need a machine at home with Docker and Docker Compose (a NAS, a Raspberry
+Pi 4 or newer, or any Linux box). For use on a phone you also need HTTPS
+through a reverse proxy (step 5).
 
 CI publishes a ready image for amd64 and arm64 (Raspberry Pi) to
-`ghcr.io/jeroenlam/day-rater-dairy`. You only need `docker-compose.yml` (and
-optionally `.env`):
+`ghcr.io/jeroenlam/day-rater-dairy` on every push, so you do not need to build
+anything.
+
+### 1. Get the compose file
+
+Make a folder on the server and put `docker-compose.yml` from this repository
+in it (copy it from GitHub, or use `docker-compose.proxy.yml` if you want the
+bundled Caddy proxy from step 5). Optionally copy `.env.example` next to it as
+`.env` and adjust it; every setting has a sensible default.
 
 ```sh
-docker login ghcr.io        # only while the package is private: GitHub user
-                            # and a token with the read:packages scope
+mkdir day-rater-diary && cd day-rater-diary
+# Put docker-compose.yml (and optionally .env) here.
+```
+
+### 2. Log in to the image registry (private repository only)
+
+While the repository and its package are private, Docker needs a GitHub token
+to pull the image:
+
+1. On GitHub: *Settings → Developer settings → Personal access tokens →
+   Tokens (classic) → Generate new token*, with only the `read:packages`
+   scope.
+2. On the server:
+
+   ```sh
+   docker login ghcr.io -u <your GitHub user name>
+   # Password: paste the token
+   ```
+
+Skip this step if you make the package public (GitHub: your profile →
+*Packages* → day-rater-dairy → *Package settings* → *Change visibility*).
+
+### 3. Start the app
+
+```sh
 docker compose pull
 docker compose up -d
 ```
 
-The app listens on port 8080. Data is stored in the `diary-data` volume.
+The app listens on port 8080 (`DIARY_PORT` changes that). Data is stored in the
+`diary-data` volume. `docker compose logs -f` shows the log.
 
-**First login.** Without `DIARY_PASSWORD` the password is `changeme`. After
-logging in with it, the app asks you to choose your own password before it
-shows anything else. If you set `DIARY_PASSWORD` (in `.env`), that is the first
-password instead and no change is forced. Either way you can change the
+### 4. First login
+
+Open `http://<server>:8080`. Without `DIARY_PASSWORD` the password is
+`changeme`; after logging in with it the app asks you to choose your own
+password before it shows anything else. If you set `DIARY_PASSWORD` in `.env`,
+that is the first password instead and no change is forced. You can change the
 password later under Settings → Security.
 
-| Image tag | Contents |
-|---|---|
-| `latest` | Latest build of the default branch |
-| `1.1.0`, `1.1`, `1` | A release (pushed tag `v1.1.0`) |
-| `<branch>`, `sha-<commit>` | A branch's latest build, or one exact commit |
+### 5. HTTPS for your phone
 
-To build the image yourself instead: `docker compose up -d --build`.
+Phones install the app, and receive reminders, only over HTTPS. Put the app
+behind your reverse proxy and set `TRUST_PROXY=true`; see
+[HTTPS with a reverse proxy](#https-with-a-reverse-proxy) below.
+
+### 6. Install on your phone and turn on reminders
+
+Open the HTTPS address on your phone, log in, and add the app to the home
+screen ([Install on your phone](#install-on-your-phone)). Then open
+Settings → Reminders in the installed app, tap *Turn on notifications* and add
+your reminders ([Reminders](#reminders-notifications)).
+
+### Image tags
+
+| Tag | Contents |
+|---|---|
+| `latest` | Latest build of the default branch (use this) |
+| `sha-<commit>` | One exact commit, to pin a version |
+| `<branch>` | Latest build of a branch |
+| `1.2.0`, `1.2`, `1` | A release, once a tag such as `v1.2.0` is pushed |
+
+To build the image yourself instead of pulling it, clone the repository and run
+`docker compose up -d --build`.
 
 ### Environment variables
 
@@ -48,6 +99,7 @@ To build the image yourself instead: `docker compose up -d --build`.
 | `DIARY_RESET_PASSWORD` | `false` | `true` overwrites the stored password with `DIARY_PASSWORD` (or the default `changeme` when that is empty) and signs out all devices. Use it once if you forget the password, then set it back |
 | `TRUST_PROXY` | `false` | Set to `true` behind a reverse proxy, so the app sees the real client IP and HTTPS |
 | `DIARY_PORT` | `8080` | Host port in `docker-compose.yml` |
+| `HTTPS_PROXY` | (none) | Proxy for outgoing push notifications, if the server can only reach the internet through one |
 | `PUSH_SUBJECT` | `mailto:day-rater-diary@example.com` | Contact (`mailto:` or `https:`) sent to push services with reminders. Use your own address |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. Diary content is never logged |
 

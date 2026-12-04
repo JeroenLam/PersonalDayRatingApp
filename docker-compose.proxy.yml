@@ -18,6 +18,7 @@ services:
       TRUST_PROXY: "true"
       LOG_LEVEL: ${LOG_LEVEL:-info}
       PUSH_SUBJECT: ${PUSH_SUBJECT:-}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
     volumes:
       - diary-data:/data
     # No published ports: only Caddy can reach the app.
