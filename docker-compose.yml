@@ -1,7 +1,7 @@
 services:
   diary:
     # Published by CI. `docker compose up -d --build` builds it locally instead.
-    image: ghcr.io/jeroenlam/day-rater-dairy:latest
+    image: ghcr.io/jeroenlam/personaldayratingapp:latest
     build: .
     container_name: day-rater-diary
     restart: unless-stopped

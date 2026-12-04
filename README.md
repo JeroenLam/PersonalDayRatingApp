@@ -12,43 +12,26 @@ See [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md), [`docs/PLAN.md`](docs/PLAN.m
 
 You need a machine at home with Docker and Docker Compose (a NAS, a Raspberry
 Pi 4 or newer, or any Linux box). For use on a phone you also need HTTPS
-through a reverse proxy (step 5).
+through a reverse proxy (step 4).
 
-CI publishes a ready image for amd64 and arm64 (Raspberry Pi) to
-`ghcr.io/jeroenlam/day-rater-dairy` on every push, so you do not need to build
-anything.
+The source is at <https://github.com/JeroenLam/PersonalDayRatingApp>. CI
+publishes a ready image for amd64 and arm64 (Raspberry Pi) to the public
+registry as `ghcr.io/jeroenlam/personaldayratingapp` on every push, so you do
+not need to build anything and no login is needed to pull it.
 
 ### 1. Get the compose file
 
-Make a folder on the server and put `docker-compose.yml` from this repository
-in it (copy it from GitHub, or use `docker-compose.proxy.yml` if you want the
-bundled Caddy proxy from step 5). Optionally copy `.env.example` next to it as
-`.env` and adjust it; every setting has a sensible default.
-
 ```sh
-mkdir day-rater-diary && cd day-rater-diary
-# Put docker-compose.yml (and optionally .env) here.
+mkdir personal-day-rating-app && cd personal-day-rating-app
+curl -fsSLO https://raw.githubusercontent.com/JeroenLam/PersonalDayRatingApp/HEAD/docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/JeroenLam/PersonalDayRatingApp/HEAD/.env.example -o .env   # optional
 ```
 
-### 2. Log in to the image registry (private repository only)
+Every setting in `.env` has a sensible default; edit it if you want to set
+`DIARY_PASSWORD`, the port or the reverse-proxy options. To use the bundled
+Caddy proxy from step 4, download `docker-compose.proxy.yml` the same way.
 
-While the repository and its package are private, Docker needs a GitHub token
-to pull the image:
-
-1. On GitHub: *Settings → Developer settings → Personal access tokens →
-   Tokens (classic) → Generate new token*, with only the `read:packages`
-   scope.
-2. On the server:
-
-   ```sh
-   docker login ghcr.io -u <your GitHub user name>
-   # Password: paste the token
-   ```
-
-Skip this step if you make the package public (GitHub: your profile →
-*Packages* → day-rater-dairy → *Package settings* → *Change visibility*).
-
-### 3. Start the app
+### 2. Start the app
 
 ```sh
 docker compose pull
@@ -58,7 +41,7 @@ docker compose up -d
 The app listens on port 8080 (`DIARY_PORT` changes that). Data is stored in the
 `diary-data` volume. `docker compose logs -f` shows the log.
 
-### 4. First login
+### 3. First login
 
 Open `http://<server>:8080`. Without `DIARY_PASSWORD` the password is
 `changeme`; after logging in with it the app asks you to choose your own
@@ -66,13 +49,13 @@ password before it shows anything else. If you set `DIARY_PASSWORD` in `.env`,
 that is the first password instead and no change is forced. You can change the
 password later under Settings → Security.
 
-### 5. HTTPS for your phone
+### 4. HTTPS for your phone
 
 Phones install the app, and receive reminders, only over HTTPS. Put the app
 behind your reverse proxy and set `TRUST_PROXY=true`; see
 [HTTPS with a reverse proxy](#https-with-a-reverse-proxy) below.
 
-### 6. Install on your phone and turn on reminders
+### 5. Install on your phone and turn on reminders
 
 Open the HTTPS address on your phone, log in, and add the app to the home
 screen ([Install on your phone](#install-on-your-phone)). Then open
@@ -88,8 +71,13 @@ your reminders ([Reminders](#reminders-notifications)).
 | `<branch>` | Latest build of a branch |
 | `1.2.0`, `1.2`, `1` | A release, once a tag such as `v1.2.0` is pushed |
 
-To build the image yourself instead of pulling it, clone the repository and run
-`docker compose up -d --build`.
+To build the image yourself instead of pulling it:
+
+```sh
+git clone https://github.com/JeroenLam/PersonalDayRatingApp.git
+cd PersonalDayRatingApp
+docker compose up -d --build
+```
 
 ### Environment variables
 

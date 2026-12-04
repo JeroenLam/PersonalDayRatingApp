@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The repository is public and renamed to
+  [JeroenLam/PersonalDayRatingApp](https://github.com/JeroenLam/PersonalDayRatingApp).
+  The image is now `ghcr.io/jeroenlam/personaldayratingapp` and can be pulled
+  without logging in; the compose files use it. The old
+  `ghcr.io/jeroenlam/day-rater-dairy` image is no longer updated.
+
 ## 1.2.0 (2026-12-04)
 
 - Daily reminders as push notifications, also when the app is closed.
