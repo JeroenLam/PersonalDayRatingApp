@@ -7,6 +7,12 @@
   The image is now `ghcr.io/jeroenlam/personaldayratingapp` and can be pulled
   without logging in; the compose files use it. The old
   `ghcr.io/jeroenlam/day-rater-dairy` image is no longer updated.
+- Fix: the container failed with `unable to open database file` when `/data`
+  was a host folder owned by another user (often root). The container now
+  makes `/data` writable on start and then runs the app as `PUID:PGID`
+  (default 1000:1000), never as root. A folder that still cannot be written
+  gives a clear message instead of a stack trace. `npm run backup` keeps the
+  file ownership right when run through `docker compose exec`.
 
 ## 1.2.0 (2026-12-04)
 

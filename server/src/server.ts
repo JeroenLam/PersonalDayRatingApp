@@ -9,7 +9,16 @@ import { webPushSender } from './services/push';
 import { startReminderScheduler } from './services/reminders';
 
 const config = loadConfig();
-const db = openDatabase(path.join(config.dataDir, 'diary.db'));
+let db: ReturnType<typeof openDatabase>;
+try {
+  db = openDatabase(path.join(config.dataDir, 'diary.db'));
+} catch (err) {
+  console.error(
+    `Cannot open the database in ${config.dataDir}: ${err instanceof Error ? err.message : String(err)}.\n` +
+      `Check that this folder exists and is writable by user ${process.getuid?.() ?? '?'}.`,
+  );
+  process.exit(1);
+}
 const applied = migrate(db);
 const seeded = config.seed && seedIfEmpty(db);
 

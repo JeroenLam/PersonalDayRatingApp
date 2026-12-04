@@ -41,6 +41,12 @@ docker compose up -d
 The app listens on port 8080 (`DIARY_PORT` changes that). Data is stored in the
 `diary-data` volume. `docker compose logs -f` shows the log.
 
+To keep the data in a folder on the host instead (for example on a NAS share),
+mount it at `/data`, e.g. `./data:/data` (see the comment in
+`docker-compose.yml`). The container makes the folder writable for the app on
+start, whoever owns it; set `PUID`/`PGID` to your own ids to own the files
+yourself. The app itself never runs as root.
+
 ### 3. First login
 
 Open `http://<server>:8080`. Without `DIARY_PASSWORD` the password is
@@ -86,6 +92,7 @@ docker compose up -d --build
 | `DIARY_PASSWORD` | (none) | Initial password, stored as a hash on first start. Empty: the default `changeme`, which must be changed at first login |
 | `DIARY_RESET_PASSWORD` | `false` | `true` overwrites the stored password with `DIARY_PASSWORD` (or the default `changeme` when that is empty) and signs out all devices. Use it once if you forget the password, then set it back |
 | `TRUST_PROXY` | `false` | Set to `true` behind a reverse proxy, so the app sees the real client IP and HTTPS |
+| `PUID` / `PGID` | `1000` / `1000` | User and group that own the data files; the app runs as them. Set to your own ids (`id -u`, `id -g`) when `/data` is a host folder |
 | `DIARY_PORT` | `8080` | Host port in `docker-compose.yml` |
 | `HTTPS_PROXY` | (none) | Proxy for outgoing push notifications, if the server can only reach the internet through one |
 | `PUSH_SUBJECT` | `mailto:day-rater-diary@example.com` | Contact (`mailto:` or `https:`) sent to push services with reminders. Use your own address |
@@ -167,6 +174,18 @@ What it needs:
 Times follow the time zone of the browser where you last opened the reminder
 settings. A reminder that could not be sent on time (server restarting) is
 still sent up to 15 minutes late.
+
+## Troubleshooting
+
+**`unable to open database file` or `/data is not writable`.** The app cannot
+write to the data folder. Update to the current image, which fixes the
+ownership of `/data` on start. If your compose file sets `user:`, remove it (use
+`PUID`/`PGID` instead) or make the host folder writable for that user:
+`sudo chown -R <uid>:<gid> ./data`.
+
+**Reminders do not arrive.** Use *Send test notification* in Settings →
+Reminders. If it reports failures, `docker compose logs` shows why; usually
+the server cannot reach the push services (see [Reminders](#reminders-notifications)).
 
 ## Updating
 

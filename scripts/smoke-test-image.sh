@@ -40,4 +40,26 @@ expect "push keys and reminders" '"publicKey":"' "$(api GET /api/notifications)"
 expect "reminder can be created" '"time":"20:00"' "$(api POST /api/reminders '{"time":"20:00","onlyIfNotFilled":true}')"
 expect "default password no longer works" ' 401' "$(api POST /api/auth/login '{"password":"changeme"}')"
 expect "backup script" '/data/backups/' "$(docker exec "$NAME" npm run backup --silent)"
+expect "backup owned by the app user" '1000:1000' "$(docker exec "$NAME" sh -c 'stat -c %u:%g /data/backups/*.db')"
+docker rm -f "$NAME" >/dev/null
+
+# A host folder mounted at /data that belongs to another user (often root).
+BIND=$(mktemp -d)
+chmod 755 "$BIND"
+cleanup_bind() { docker run --rm --entrypoint sh -v "$BIND:/data" "$IMAGE" -c 'rm -rf /data/* /data/.[!.]*' >/dev/null 2>&1 || true; rm -rf "$BIND"; }
+trap 'cleanup; cleanup_bind' EXIT
+docker run -d --name "$NAME" -p "127.0.0.1:$PORT:8080" -v "$BIND:/data" "$IMAGE" >/dev/null
+for _ in $(seq 1 30); do
+  curl -fsS "$URL/api/health" >/dev/null 2>&1 && break
+  sleep 1
+done
+expect "starts with a host folder owned by another user" '"status":"ok"' "$(curl -fsS "$URL/api/health")"
+expect "database owned by the app user" '1000:1000' "$(docker exec "$NAME" stat -c %u:%g /data/diary.db)"
+expect "app does not run as root" '1000' "$(docker exec "$NAME" sh -c 'stat -c %u /proc/1')"
+docker rm -f "$NAME" >/dev/null
+
+# Forced to run as a user who cannot write the folder: a clear message, not a stack trace.
+OUT=$(docker run --rm --user 4321:4321 -v "$BIND:/data" "$IMAGE" 2>&1 || true)
+expect "clear error when /data is not writable" 'is not writable by user 4321:4321' "$OUT"
+
 echo "Image $IMAGE passed the smoke test"

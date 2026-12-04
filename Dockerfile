@@ -26,10 +26,13 @@ COPY --from=build /app/server/node_modules ./server/node_modules
 COPY --from=build /app/server/dist ./server/dist
 COPY --from=build /app/server/scripts ./server/scripts
 COPY --from=build /app/web/dist ./web/dist
+COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN mkdir -p /data && chown node:node /data
-USER node
+# No USER: the entrypoint fixes the ownership of /data (also for a mounted host
+# folder) and then runs the app as PUID:PGID (default 1000, the "node" user).
 VOLUME ["/data"]
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
   CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["node", "--disable-warning=ExperimentalWarning", "server/dist/server.js"]

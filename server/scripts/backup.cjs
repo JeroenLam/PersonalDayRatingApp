@@ -14,6 +14,20 @@ const source = path.join(dataDir, 'diary.db');
 const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
 const target = path.resolve(process.argv[2] || path.join(dataDir, 'backups', `diary-${stamp}.db`));
 
+// `docker compose exec` runs as root: back up as the owner of the data, so the
+// app can still write everything in DATA_DIR afterwards.
+if (process.getuid && process.getuid() === 0) {
+  const owner = fs.statSync(dataDir);
+  if (owner.uid !== 0) {
+    const { status } = require('node:child_process').spawnSync(
+      'setpriv',
+      [`--reuid=${owner.uid}`, `--regid=${owner.gid}`, '--clear-groups', '--', process.execPath, ...process.execArgv, __filename, ...process.argv.slice(2)],
+      { stdio: 'inherit' },
+    );
+    process.exit(status ?? 1);
+  }
+}
+
 if (!fs.existsSync(source)) {
   console.error(`No database at ${source}`);
   process.exit(1);
