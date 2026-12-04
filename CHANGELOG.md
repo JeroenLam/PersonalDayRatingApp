@@ -13,6 +13,9 @@
   (default 1000:1000), never as root. A folder that still cannot be written
   gives a clear message instead of a stack trace. `npm run backup` keeps the
   file ownership right when run through `docker compose exec`.
+- Network shares (NFS with root squashing, SMB) that refuse changing owners no
+  longer stop the container: it warns and starts if the folder is writable,
+  and otherwise says which user needs write access.
 
 ## 1.2.0 (2026-12-04)
 

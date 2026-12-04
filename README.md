@@ -183,6 +183,11 @@ ownership of `/data` on start. If your compose file sets `user:`, remove it (use
 `PUID`/`PGID` instead) or make the host folder writable for that user:
 `sudo chown -R <uid>:<gid> ./data`.
 
+On a network share (NFS, SMB) the container usually cannot change owners; it
+then says so in the log and uses the folder's permissions. Set `PUID`/`PGID`
+to the user and group that may write the share, or make the folder writable
+for uid 1000.
+
 **Reminders do not arrive.** Use *Send test notification* in Settings →
 Reminders. If it reports failures, `docker compose logs` shows why; usually
 the server cannot reach the push services (see [Reminders](#reminders-notifications)).

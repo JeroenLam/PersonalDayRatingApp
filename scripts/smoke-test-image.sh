@@ -68,4 +68,23 @@ docker rm -f "$NAME" >/dev/null
 OUT=$(docker run --rm --user 4321:4321 -v "$BIND:/data" "$IMAGE" 2>&1 || true)
 expect "clear error when /data is not writable" 'is not writable by user 4321:4321' "$OUT"
 
+# A share where owners cannot be changed (NFS root squash, SMB), simulated by
+# dropping CAP_CHOWN. Fresh folders owned by the runner, so it can delete them.
+SHARE_OPEN=$(mktemp -d)
+SHARE_CLOSED=$(mktemp -d)
+chmod 777 "$SHARE_OPEN"
+chmod 755 "$SHARE_CLOSED"
+trap 'cleanup; cleanup_bind; rm -rf "$SHARE_OPEN" "$SHARE_CLOSED" || true' EXIT
+
+docker run -d --name "$NAME" --cap-drop CHOWN -p "127.0.0.1:$PORT:8080" -v "$SHARE_OPEN:/data" "$IMAGE" >/dev/null
+for _ in $(seq 1 30); do
+  curl -fsS "$URL/api/health" >/dev/null 2>&1 && break
+  sleep 1
+done
+expect "starts on a writable share that refuses chown" '"status":"ok"' "$(curl -fsS "$URL/api/health")"
+docker rm -f "$NAME" >/dev/null
+
+OUT=$(docker run --rm --cap-drop CHOWN -v "$SHARE_CLOSED:/data" "$IMAGE" 2>&1 || true)
+expect "clear error on an unwritable share that refuses chown" 'is not writable by user 1000:1000' "$OUT"
+
 echo "Image $IMAGE passed the smoke test"
