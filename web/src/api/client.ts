@@ -15,6 +15,8 @@ import type { CategoryCreateInput, CategoryUpdateInput } from '@shared/validatio
 
 /** Fired on any 401 so the app can show the login screen. */
 export const UNAUTHORIZED_EVENT = 'diary:unauthorized';
+/** Fired on 403 `password_change_required`: the default password must be changed first. */
+export const PASSWORD_CHANGE_EVENT = 'diary:password-change-required';
 
 export class ApiError extends Error {
   constructor(
@@ -43,6 +45,9 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
   if (!res.ok) {
     if (res.status === 401 && data.error === 'unauthorized') window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    if (res.status === 403 && data.error === 'password_change_required') {
+      window.dispatchEvent(new Event(PASSWORD_CHANGE_EVENT));
+    }
     throw new ApiError(
       res.status,
       String(data.error ?? 'error'),

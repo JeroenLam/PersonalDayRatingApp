@@ -129,6 +129,7 @@ The single user (the owner of the host) uses the app:
 | FR-A3 | The password is stored only as a salted hash (scrypt from Node's built-in crypto, so the image needs no native modules). The environment variable is not stored in plain text in the database. |
 | FR-A4 | All API calls except login and the app shell require a valid session. |
 | FR-A5 | The user can change the password in the app. Changing it invalidates all existing sessions. |
+| FR-A6 | When `DIARY_PASSWORD` is not set, the app starts with the default password `changeme`. After logging in with it, the user must choose a new password before any data is shown or changed. |
 
 ### 4.6 Data management
 

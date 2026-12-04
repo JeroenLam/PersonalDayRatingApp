@@ -109,12 +109,15 @@ export interface CategoryUsage {
 
 export interface SettingsResponse {
   trackingStartDate: string | null;
-  passwordSource: 'env' | 'app' | null;
+  /** `default`: the built-in password, which must be changed before use. */
+  passwordSource: 'env' | 'app' | 'default' | null;
 }
 
 export interface AuthStatus {
   authenticated: boolean;
   passwordConfigured: boolean;
+  /** Signed in with the built-in default password: only a password change is allowed. */
+  mustChangePassword: boolean;
 }
 
 export interface ApiError {

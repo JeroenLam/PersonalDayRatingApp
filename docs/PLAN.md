@@ -20,7 +20,8 @@ All stages are implemented (version 1.0.0, see `CHANGELOG.md`).
 | 6 Login and HTTPS | #23 to #25 | Done (scrypt instead of argon2id: no native modules) |
 | 7 Export | #26 to #28 | Done (backup via `npm run backup` / `VACUUM INTO`, as the image has no `sqlite3` CLI) |
 | 8 Trends | #29, #30 | Done |
-| 9 Polish and release | #31 to #34 | Done: axe finds no WCAG 2.1 AA violations; Today interactive in 0.84 s on an emulated mid-range phone; release workflow publishes the image on a `v*` tag |
+| 9 Polish and release | #31 to #34 | Done: axe finds no WCAG 2.1 AA violations; Today interactive in 0.84 s on an emulated mid-range phone; CI publishes the image to GHCR on every push |
+| Follow-up (1.1.0) | | Image built, smoke-tested and published by CI; default password with forced change at first login (FR-A6) |
 
 ## 1. Approach
 

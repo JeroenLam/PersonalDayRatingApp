@@ -11,6 +11,8 @@ export const RATING_DEFAULT_MIN = 1;
 export const RATING_DEFAULT_MAX = 10;
 export const RATING_LIMIT = 1000;
 export const PASSWORD_MIN = 8;
+/** Password used when DIARY_PASSWORD is not set. Must be changed at first login. */
+export const DEFAULT_PASSWORD = 'changeme';
 export const ICON_RE = /^mdi-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const GROUP_NAME_MAX = 40;
 

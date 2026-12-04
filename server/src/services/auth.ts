@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual, type ScryptOptions } from 'node:crypto';
 import type { Db } from '../db/database';
 import { nowIso } from '../db/database';
+import { DEFAULT_PASSWORD } from '@shared/fields';
 import { getSetting, setSetting, SETTING_PASSWORD_HASH, SETTING_PASSWORD_SOURCE } from './settings';
 
 const scrypt = (password: string, salt: Buffer, keylen: number, opts: ScryptOptions) =>
@@ -33,7 +34,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return key.length === expected.length && timingSafeEqual(key, expected);
 }
 
-export type PasswordSource = 'env' | 'app';
+export type PasswordSource = 'env' | 'app' | 'default';
 
 export function passwordConfigured(db: Db): boolean {
   return getSetting(db, SETTING_PASSWORD_HASH) !== null;
@@ -44,25 +45,27 @@ export async function setPassword(db: Db, password: string, source: PasswordSour
   setSetting(db, SETTING_PASSWORD_SOURCE, source);
 }
 
+/** True while the built-in default password is in use; then only a password change is allowed. */
+export function mustChangePassword(db: Db): boolean {
+  return getSetting(db, SETTING_PASSWORD_SOURCE) === 'default';
+}
+
 /**
- * On start: store DIARY_PASSWORD as the password when none is stored yet, or
- * when a reset is requested. After a change in the app the variable is ignored.
+ * On start: when no password is stored yet, or a reset is requested, store
+ * DIARY_PASSWORD, or the default password (to be changed at first login) when
+ * the variable is not set. After a change in the app the variable is ignored.
  */
 export async function initPassword(
   db: Db,
   initial: string | null,
   reset: boolean,
-): Promise<'set' | 'reset' | 'kept' | 'missing'> {
+): Promise<'set' | 'default' | 'reset' | 'reset-default' | 'kept'> {
   const configured = passwordConfigured(db);
-  if (initial && (!configured || reset)) {
-    await setPassword(db, initial, 'env');
-    if (configured) {
-      revokeAllSessions(db);
-      return 'reset';
-    }
-    return 'set';
-  }
-  return configured ? 'kept' : 'missing';
+  if (configured && !reset) return 'kept';
+  await setPassword(db, initial ?? DEFAULT_PASSWORD, initial ? 'env' : 'default');
+  if (!configured) return initial ? 'set' : 'default';
+  revokeAllSessions(db);
+  return initial ? 'reset' : 'reset-default';
 }
 
 export async function checkPassword(db: Db, password: string): Promise<boolean> {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AttemptLimiter, hashPassword, verifyPassword, initPassword, checkPassword } from '../src/services/auth';
 import { migrate, openDatabase } from '../src/db/database';
 import { getSetting, SETTING_PASSWORD_HASH, SETTING_PASSWORD_SOURCE } from '../src/services/settings';
+import { DEFAULT_PASSWORD } from '@shared/fields';
 import { createTestApp, TEST_PASSWORD } from './helpers';
 
 const cookieOf = (res: { cookies: { name: string; value: string }[] }) => {
@@ -33,12 +34,22 @@ describe('initPassword', () => {
 
   it('stores DIARY_PASSWORD only when nothing is stored', async () => {
     const db = fresh();
-    expect(await initPassword(db, null, false)).toBe('missing');
     expect(await initPassword(db, 'first-pass', false)).toBe('set');
     expect(getSetting(db, SETTING_PASSWORD_SOURCE)).toBe('env');
     expect(await initPassword(db, 'other-pass', false)).toBe('kept');
     expect(await checkPassword(db, 'first-pass')).toBe(true);
     expect(await checkPassword(db, 'other-pass')).toBe(false);
+  });
+
+  it('falls back to the default password, which must be changed', async () => {
+    const db = fresh();
+    expect(await initPassword(db, null, false)).toBe('default');
+    expect(getSetting(db, SETTING_PASSWORD_SOURCE)).toBe('default');
+    expect(await checkPassword(db, DEFAULT_PASSWORD)).toBe(true);
+    expect(await initPassword(db, 'later-pass', false)).toBe('kept');
+    // A reset without DIARY_PASSWORD goes back to the default password.
+    expect(await initPassword(db, null, true)).toBe('reset-default');
+    expect(await checkPassword(db, DEFAULT_PASSWORD)).toBe(true);
   });
 
   it('overwrites the stored password when a reset is requested', async () => {
@@ -75,7 +86,7 @@ describe('auth API', () => {
   it('logs in, reports status and logs out', async () => {
     const { app } = await createTestApp({ login: false });
     let status = (await app.inject({ method: 'GET', url: '/api/auth/status' })).json();
-    expect(status).toEqual({ authenticated: false, passwordConfigured: true });
+    expect(status).toEqual({ authenticated: false, passwordConfigured: true, mustChangePassword: false });
 
     const login = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { password: TEST_PASSWORD } });
     expect(login.statusCode).toBe(200);
@@ -167,4 +178,35 @@ describe('auth API', () => {
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(res.headers['x-frame-options']).toBe('DENY');
   });
+
+  it('with the default password, allows nothing but a password change', async () => {
+    const { app, db } = await createTestApp({ login: false });
+    await initPassword(db, null, true);
+    const login = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { password: DEFAULT_PASSWORD } });
+    expect(login.json()).toEqual({ authenticated: true, passwordConfigured: true, mustChangePassword: true });
+    const cookie = cookieOf(login)!;
+    const get = (url: string, c = cookie) => app.inject({ method: 'GET', url, headers: { cookie: c } });
+
+    const blocked = await get('/api/categories');
+    expect(blocked.statusCode).toBe(403);
+    expect(blocked.json().error).toBe('password_change_required');
+    expect((await get('/api/export.json')).statusCode).toBe(403);
+    expect((await get('/api/auth/status')).json().mustChangePassword).toBe(true);
+
+    const change = (newPassword: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/auth/password',
+        headers: { cookie },
+        payload: { currentPassword: DEFAULT_PASSWORD, newPassword },
+      });
+    expect((await change(DEFAULT_PASSWORD)).json().error).toBe('same_password');
+    const ok = await change('my-own-password');
+    expect(ok.statusCode).toBe(200);
+    const renewed = cookieOf(ok)!;
+    expect((await get('/api/categories', renewed)).statusCode).toBe(200);
+    expect((await get('/api/auth/status', renewed)).json().mustChangePassword).toBe(false);
+    expect(await checkPassword(db, DEFAULT_PASSWORD)).toBe(false);
+  });
 });
+

@@ -1288,10 +1288,11 @@ textarea {
   align-items: center;
   gap: 0.5rem;
 }
-.settings-section form.card h3 {
-  margin: 0 0 0.5rem;
+.password-card h3 {
+  margin: 0;
 }
-.settings-section form.card {
+.password-card,
+.password-form {
   display: grid;
   gap: 12px;
 }

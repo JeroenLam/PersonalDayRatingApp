@@ -13,25 +13,39 @@ See [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md), [`docs/PLAN.md`](docs/PLAN.m
 You need a machine at home with Docker (a NAS, a Raspberry Pi 4 or newer, or
 any Linux box), and for phone use a reverse proxy with HTTPS (see below).
 
+CI publishes a ready image for amd64 and arm64 (Raspberry Pi) to
+`ghcr.io/jeroenlam/day-rater-dairy`. You only need `docker-compose.yml` (and
+optionally `.env`):
+
 ```sh
-git clone <this repository> day-rater-diary && cd day-rater-diary
-cp .env.example .env        # set DIARY_PASSWORD to a long password
-docker compose up -d --build
+docker login ghcr.io        # only while the package is private: GitHub user
+                            # and a token with the read:packages scope
+docker compose pull
+docker compose up -d
 ```
 
-Or use a published image instead of building: set `image:` in
-`docker-compose.yml` to `ghcr.io/<owner>/<repo>:1` and remove `build: .`.
-
 The app listens on port 8080. Data is stored in the `diary-data` volume.
-Open it and log in with `DIARY_PASSWORD`. You can change the password under
-Settings → Security; after that the variable is no longer used.
+
+**First login.** Without `DIARY_PASSWORD` the password is `changeme`. After
+logging in with it, the app asks you to choose your own password before it
+shows anything else. If you set `DIARY_PASSWORD` (in `.env`), that is the first
+password instead and no change is forced. Either way you can change the
+password later under Settings → Security.
+
+| Image tag | Contents |
+|---|---|
+| `latest` | Latest build of the default branch |
+| `1.1.0`, `1.1`, `1` | A release (pushed tag `v1.1.0`) |
+| `<branch>`, `sha-<commit>` | A branch's latest build, or one exact commit |
+
+To build the image yourself instead: `docker compose up -d --build`.
 
 ### Environment variables
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `DIARY_PASSWORD` | (none) | Initial password, stored as a hash on first start |
-| `DIARY_RESET_PASSWORD` | `false` | `true` overwrites the stored password with `DIARY_PASSWORD` and signs out all devices. Use it once if you forget the password, then set it back |
+| `DIARY_PASSWORD` | (none) | Initial password, stored as a hash on first start. Empty: the default `changeme`, which must be changed at first login |
+| `DIARY_RESET_PASSWORD` | `false` | `true` overwrites the stored password with `DIARY_PASSWORD` (or the default `changeme` when that is empty) and signs out all devices. Use it once if you forget the password, then set it back |
 | `TRUST_PROXY` | `false` | Set to `true` behind a reverse proxy, so the app sees the real client IP and HTTPS |
 | `DIARY_PORT` | `8080` | Host port in `docker-compose.yml` |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. Diary content is never logged |
@@ -86,7 +100,7 @@ connection to your server (at home or over WireGuard) to load and save data.
 ## Updating
 
 ```sh
-git pull && docker compose up -d --build
+docker compose pull && docker compose up -d
 ```
 
 Database migrations run automatically on start. Make a backup first (below).
@@ -137,6 +151,7 @@ npm run typecheck
 npm run build        # builds web/dist and server/dist
 npm start            # runs the built server, serving web/dist
 npm run e2e          # Playwright tests on phone and desktop viewports (build first)
+scripts/smoke-test-image.sh <image>   # first-run checks against a built Docker image (also run by CI)
 ```
 
 End-to-end tests start the built server on port 8199 with a throwaway database
@@ -151,6 +166,6 @@ production).
 | `server/` | Fastify API and SQLite data layer, bundled with esbuild |
 | `web/` | React + Vite single-page app and PWA |
 | `e2e/` | Playwright end-to-end tests, including an axe accessibility scan |
-| `scripts/` | Icon generation and build-time asset compression |
+| `scripts/` | Icon generation, build-time asset compression, Docker image smoke test |
 | `server/scripts/backup.cjs` | Online database backup (`npm run backup`) |
 | `docs/` | Requirements, plan and API reference |

@@ -3,6 +3,7 @@ import { buildApp } from './app';
 import { loadConfig } from './config';
 import { migrate, openDatabase } from './db/database';
 import { seedIfEmpty } from './seed';
+import { DEFAULT_PASSWORD } from '@shared/fields';
 import { initPassword } from './services/auth';
 
 const config = loadConfig();
@@ -14,8 +15,10 @@ const passwordState = await initPassword(db, config.initialPassword, config.rese
 
 const app = await buildApp({ config, db });
 if (passwordState === 'set') app.log.info('Password set from DIARY_PASSWORD');
-if (passwordState === 'reset') app.log.warn('Password reset from DIARY_PASSWORD; all sessions were signed out');
-if (passwordState === 'missing') app.log.error('No password configured: set DIARY_PASSWORD and restart to be able to log in');
+if (passwordState === 'reset' || passwordState === 'reset-default') app.log.warn('Password reset on start; all sessions were signed out');
+if (passwordState === 'default' || passwordState === 'reset-default') {
+  app.log.warn(`DIARY_PASSWORD is not set: log in with the default password "${DEFAULT_PASSWORD}" and choose a new one`);
+}
 if (config.resetPassword) app.log.warn('DIARY_RESET_PASSWORD is set: unset it so the password is not reset on every start');
 if (applied.length) app.log.info(`Applied migrations: ${applied.join(', ')}`);
 if (seeded) app.log.info('Seeded starter categories');

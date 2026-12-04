@@ -1,6 +1,6 @@
 {
   "name": "day-rater-diary",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Self-hosted single-user daily diary PWA for mental-health scores and custom properties.",
   "type": "module",

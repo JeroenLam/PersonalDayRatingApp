@@ -45,7 +45,7 @@ test('changes the password and signs out other devices', async ({ page, browser,
   await form.getByLabel('New password', { exact: true }).fill('brand-new-pass');
   await form.getByLabel('Repeat new password').fill('brand-new-pass');
   await form.getByRole('button', { name: 'Change password' }).click();
-  await expect(form.getByRole('status')).toContainText('Password changed');
+  await expect(page.getByRole('status')).toContainText('Password changed');
 
   // This device stays signed in; the other one is sent to the login screen.
   await page.reload();

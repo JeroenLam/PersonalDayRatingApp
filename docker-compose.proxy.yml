@@ -8,8 +8,9 @@
 # the Caddyfile and trust Caddy's root certificate on your phone.
 services:
   diary:
+    # Published by CI. `docker compose up -d --build` builds it locally instead.
+    image: ghcr.io/jeroenlam/day-rater-dairy:latest
     build: .
-    image: day-rater-diary:latest
     restart: unless-stopped
     environment:
       DIARY_PASSWORD: ${DIARY_PASSWORD:-}

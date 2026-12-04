@@ -8,6 +8,7 @@ written as `YYYY-MM-DD`. Errors have the shape
 |--------|--------------|---------|
 | 400 | `validation_error` | Invalid input; `message` says which field |
 | 401 | `unauthorized` | Not logged in |
+| 403 | `password_change_required` | Signed in with the default password: change it first |
 | 404 | `not_found` | Unknown id or route |
 | 409 | `name_taken`, `confirmation_required`, `category_archived` | Conflict with current data |
 | 429 | `too_many_attempts` | Login rate limit hit |
@@ -26,19 +27,25 @@ never runs out. The server stores only a SHA-256 hash of the token.
 
 | Method and path | Body | Result |
 |---|---|---|
-| `GET /api/auth/status` | | `{ authenticated, passwordConfigured }` |
-| `POST /api/auth/login` | `{ password }` | Sets the cookie. `401 wrong_password`; after 5 failures in a minute from one IP, `429 too_many_attempts` |
+| `GET /api/auth/status` | | `{ authenticated, passwordConfigured, mustChangePassword }` |
+| `POST /api/auth/login` | `{ password }` | Sets the cookie and returns the status. `401 wrong_password`; after 5 failures in a minute from one IP, `429 too_many_attempts` |
 | `POST /api/auth/logout` | | Ends this session and clears the cookie |
-| `POST /api/auth/password` | `{ currentPassword, newPassword }` (new: at least 8 characters) | Ends **all** sessions, then signs this device in again with a new cookie. `400 wrong_password` if the current password is wrong. From then on `DIARY_PASSWORD` is ignored |
+| `POST /api/auth/password` | `{ currentPassword, newPassword }` (new: at least 8 characters) | Ends **all** sessions, then signs this device in again with a new cookie. `400 wrong_password` if the current password is wrong, `400 same_password` if the new one equals the current or the default password. From then on `DIARY_PASSWORD` is ignored |
 
 On start, `DIARY_PASSWORD` is stored as the password only when none is stored
-yet. With `DIARY_RESET_PASSWORD=true` it overwrites the stored password and
-signs out every session (for a forgotten password; unset it afterwards).
-`GET /api/settings` reports `passwordSource`: `env` or `app`.
+yet. Without it the default password `changeme` is stored instead. With
+`DIARY_RESET_PASSWORD=true` the stored password is overwritten the same way and
+every session is signed out (for a forgotten password; unset it afterwards).
+`GET /api/settings` reports `passwordSource`: `env`, `app` or `default`.
+
+While the default password is in use, a signed-in session can only call
+`POST /api/auth/password` and `POST /api/auth/logout`; everything else answers
+`403 password_change_required`, and the web app shows only the "Choose a new
+password" screen.
 
 ## Health
 
-`GET /api/health` → `{ "status": "ok", "version": "1.0.0" }`. Never requires a login.
+`GET /api/health` → `{ "status": "ok", "version": "1.1.0" }`. Never requires a login.
 
 ## Categories
 

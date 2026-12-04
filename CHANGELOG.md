@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0 (2026-12-04)
+
+- CI builds the Docker image on every push, smoke-tests it, and publishes it
+  for amd64 and arm64 to GitHub Container Registry
+  (`ghcr.io/jeroenlam/day-rater-dairy`: `latest`, branch, commit and version
+  tags). The separate release workflow is gone.
+- `DIARY_PASSWORD` is now optional. Without it the app starts with the
+  default password `changeme`; after logging in with it, the only thing the
+  app allows is choosing a new password. `DIARY_RESET_PASSWORD=true` without
+  `DIARY_PASSWORD` goes back to the default password.
+- `docker-compose.yml` uses the published image.
+
 ## 1.0.0 (2026-12-03)
 
 First release.
