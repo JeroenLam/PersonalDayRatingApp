@@ -151,18 +151,25 @@ Settings → *Categories and groups* shows everything you track as a tree, like
 the `tree` command:
 
 ```
+  Day score
+  Sleep score
 ▣ Health          (tinted group row: +, rename, width, move, delete)
 ├── Was sick
 ├── Ate healthy
 └── Did exercise
-▣ Not in a group
-├── Day score
-└── Sleep score
+▣ Work
+├── …
+  Goals for tomorrow
+  Reflection
 ```
 
-Group rows are tinted; categories hang below them on the plain background.
-Tap a category to edit it (including which group it is in), use the arrows to
-move it within its group, or the *+* on a group to add a category to it.
+The tree shows the order of the day page. Groups and categories without a
+group sit on the same top level, so the arrows move an ungrouped category
+past a group just like past another category. A group's own categories hang
+below it and move within the group. Group rows are tinted; categories use the
+plain background. Tap a category to edit it (including which group it is in),
+or use the *+* on a group to add a category to it. Ungrouped yes/no properties
+next to each other share one compact card on the day page.
 
 **Layout.** On wide screens the day page has two columns. Each category has a
 *Full width* option in its editor (text fields start full width, everything
@@ -171,8 +178,9 @@ group places its own categories side by side in two columns, following the
 same option. Phones always use one column.
 
 **Ratings** are entered with number buttons or, if you choose *Input → Slider*
-in the editor, with a slider. Ranges of more than 11 values always use a
-slider.
+in the editor, with a slider that shows the numbers of its scale. An empty
+slider reads *Not set*; slide or tap it to record a value. Ranges of more than
+11 values always use a slider.
 
 ## Reminders (notifications)
 

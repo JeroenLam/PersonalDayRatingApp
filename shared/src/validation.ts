@@ -31,8 +31,12 @@ export type CategoryCreateInput = z.infer<typeof categoryCreateSchema>;
 export const categoryUpdateSchema = z.object(categoryFields).partial();
 export type CategoryUpdateInput = z.infer<typeof categoryUpdateSchema>;
 
-export const categoryOrderSchema = z.object({
-  ids: z.array(z.number().int().positive()).min(1),
+/** `PUT /api/order`: the listed items take the positions they hold now, in the given order. */
+export const orderSchema = z.object({
+  items: z
+    .array(z.object({ type: z.enum(['group', 'category']), id: z.number().int().positive() }))
+    .min(1)
+    .max(1000),
 });
 
 
@@ -42,7 +46,6 @@ export const groupUpdateSchema = z
   .object({ name: groupName.optional(), fullWidth: z.boolean().optional() })
   .refine((v) => v.name !== undefined || v.fullWidth !== undefined, 'Nothing to change');
 export type GroupUpdateInput = z.infer<typeof groupUpdateSchema>;
-export const groupOrderSchema = categoryOrderSchema;
 
 export const valueBodySchema = z.object({
   value: z.union([z.number(), z.boolean(), z.string(), z.null()]),

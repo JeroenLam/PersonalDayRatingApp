@@ -50,11 +50,34 @@ test('rejects a duplicate name', async ({ page }) => {
 test('reorders categories and keeps the order', async ({ page }) => {
   await page.goto('/settings');
   await page.getByRole('button', { name: 'Move Sleep score up' }).click();
-  await expect(
-    page.getByRole('list', { name: 'Categories not in a group' }).locator('.category-name span').first(),
-  ).toHaveText('Sleep score');
+  await expect(page.locator('.tree > li > .tree-row .category-name span').first()).toHaveText('Sleep score');
   await page.goto('/');
   await expect(page.locator('.field-title').first()).toHaveText('Sleep score');
+});
+
+test('moves an ungrouped category between the groups, and the day page follows', async ({ page }) => {
+  await page.goto('/settings');
+  const topLevel = page.locator('.tree > li > .tree-row .category-name span');
+  await expect(topLevel).toHaveText(['Day score', 'Sleep score', 'Health', 'Work', 'Goals for tomorrow', 'Reflection']);
+  // Day score goes below Sleep score, then below the Health group.
+  await page.getByRole('button', { name: 'Move Day score down' }).click();
+  await expect(topLevel.nth(1)).toHaveText('Day score');
+  await page.getByRole('button', { name: 'Move Day score down' }).click();
+  await expect(topLevel).toHaveText(['Sleep score', 'Health', 'Day score', 'Work', 'Goals for tomorrow', 'Reflection']);
+  // And a group moves past an ungrouped category the same way.
+  await page.getByRole('button', { name: 'Move Work up' }).click();
+  await expect(topLevel).toHaveText(['Sleep score', 'Health', 'Work', 'Day score', 'Goals for tomorrow', 'Reflection']);
+
+  await page.goto('/');
+  const sections = page.locator('.fields > section > header h2');
+  await expect(sections).toHaveText([
+    'Sleep score',
+    'Health',
+    'Work',
+    'Day score',
+    'Goals for tomorrow',
+    'Reflection Goals for tomorrow',
+  ]);
 });
 
 test('archives and restores a category', async ({ page }) => {

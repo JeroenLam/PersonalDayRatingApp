@@ -13,8 +13,49 @@ describe('groups', () => {
     const b = await t.call('POST', '/api/groups', { name: 'Health' });
     expect(b.body.sortOrder).toBe(1);
     expect((await t.call('PATCH', `/api/groups/${a.body.id}`, { name: 'Job' })).body.name).toBe('Job');
-    await t.call('PUT', '/api/groups/order', { ids: [b.body.id] });
+    await t.call('PUT', '/api/order', {
+      items: [
+        { type: 'group', id: b.body.id },
+        { type: 'group', id: a.body.id },
+      ],
+    });
     expect((await t.call('GET', '/api/groups')).body.map((g: { name: string }) => g.name)).toEqual(['Health', 'Job']);
+  });
+
+  it('orders groups and ungrouped categories together', async () => {
+    const work = await t.call('POST', '/api/groups', { name: 'Work' });
+    const mood = await t.call('POST', '/api/categories', { name: 'Mood', icon: 'mdi-star', kind: 'rating' });
+    const health = await t.call('POST', '/api/groups', { name: 'Health' });
+    // One shared counter: each new item is placed after everything else.
+    expect([work.body.sortOrder, mood.body.sortOrder, health.body.sortOrder]).toEqual([0, 1, 2]);
+    await t.call('PUT', '/api/order', {
+      items: [
+        { type: 'category', id: mood.body.id },
+        { type: 'group', id: health.body.id },
+        { type: 'group', id: work.body.id },
+      ],
+    });
+    const groups = (await t.call('GET', '/api/groups')).body as { name: string; sortOrder: number }[];
+    const cats = (await t.call('GET', '/api/categories')).body as { name: string; sortOrder: number }[];
+    expect(cats[0]!.sortOrder).toBe(0);
+    expect(groups.map((g) => [g.name, g.sortOrder])).toEqual([
+      ['Health', 1],
+      ['Work', 2],
+    ]);
+  });
+
+  it('puts the categories of a deleted group where the group was', async () => {
+    const first = await t.call('POST', '/api/categories', { name: 'First', icon: 'mdi-star', kind: 'rating' });
+    const g = await t.call('POST', '/api/groups', { name: 'Work' });
+    const last = await t.call('POST', '/api/categories', { name: 'Last', icon: 'mdi-star', kind: 'rating' });
+    for (const name of ['B', 'A']) {
+      const c = await t.call('POST', '/api/categories', { name, icon: 'mdi-star', kind: 'boolean' });
+      await t.call('PATCH', `/api/categories/${c.body.id}`, { groupId: g.body.id });
+    }
+    await t.call('DELETE', `/api/groups/${g.body.id}`);
+    const cats = (await t.call('GET', '/api/categories')).body as { name: string }[];
+    expect(cats.map((c) => c.name)).toEqual(['First', 'B', 'A', 'Last']);
+    expect(first.status + last.status).toBe(402);
   });
 
   it('sets a group to full width and back, separately from its name', async () => {

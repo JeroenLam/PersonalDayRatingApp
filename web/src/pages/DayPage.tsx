@@ -153,7 +153,7 @@ export function DayPage() {
             const members =
               section.type === 'group' ? [...section.booleans, ...section.others] : section.booleans;
             const recorded = members.filter((c) => day.values[c.id] != null).length;
-            const key = section.type === 'group' ? `g${section.group.id}` : 'ungrouped';
+            const key = section.type === 'group' ? `g${section.group.id}` : section.key;
             const title = section.type === 'group' ? section.group.name : section.title;
             return (
               <GroupCard
@@ -167,7 +167,7 @@ export function DayPage() {
                     : '/settings/categories/new?kind=boolean'
                 }
                 summary={`${recorded} of ${members.length} recorded`}
-                wide={section.type === 'group' && section.group.fullWidth}
+                wide={section.type === 'group' ? section.group.fullWidth : section.booleans.some((c) => c.fullWidth)}
               >
                 <BooleanGrid
                   categories={section.booleans}

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { categoryCreateSchema, categoryOrderSchema, categoryUpdateSchema } from '@shared/validation';
+import { categoryCreateSchema, categoryUpdateSchema } from '@shared/validation';
 import type { Db } from '../db/database';
 import {
   archiveCategory,
@@ -9,7 +9,6 @@ import {
   deleteCategory,
   getCategory,
   listCategories,
-  reorderCategories,
   restoreCategory,
   updateCategory,
 } from '../services/categories';
@@ -53,5 +52,4 @@ export function categoryRoutes(app: FastifyInstance, db: Db): void {
     return deleteCategory(db, id, confirm);
   });
 
-  app.put('/api/categories/order', async (req) => reorderCategories(db, categoryOrderSchema.parse(req.body).ids));
 }

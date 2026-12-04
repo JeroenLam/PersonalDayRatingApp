@@ -6,6 +6,7 @@ import {
 } from '@shared/validation';
 import { nowIso, transaction, type Db } from '../db/database';
 import { badRequest, conflict, notFound } from '../errors';
+import { nextPosition } from './order';
 
 interface CategoryRow {
   id: number;
@@ -95,9 +96,7 @@ export function createCategory(db: Db, input: CategoryCreateInput): Category {
     assertReflectionTarget(db, fields.reflectsCategoryId);
     assertGroup(db, input.groupId);
     assertRatingStyle(input.kind, input.ratingStyle);
-    const { next } = db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS next FROM category').get() as {
-      next: number;
-    };
+    const next = nextPosition(db);
     const now = nowIso();
     const result = db
       .prepare(
@@ -174,6 +173,10 @@ export function updateCategory(
     if (groupId !== current.groupId) assertGroup(db, groupId);
     assertRatingStyle(current.kind, input.ratingStyle);
 
+    // Moved to another group (or out of one): place it last there.
+    if (groupId !== current.groupId) {
+      db.prepare('UPDATE category SET sort_order = ? WHERE id = ?').run(nextPosition(db), id);
+    }
     db.prepare(
       `UPDATE category SET name = ?, icon = ?, min_value = ?, max_value = ?, placeholder = ?,
          reflects_category_id = ?, group_id = ?, rating_style = ?, full_width = ?, updated_at = ? WHERE id = ?`,
@@ -211,7 +214,12 @@ export function restoreCategory(db: Db, id: number): Category {
     const category = getCategory(db, id);
     if (!category.archived) return category;
     assertNameFree(db, category.name, id);
-    db.prepare('UPDATE category SET archived_at = NULL, updated_at = ? WHERE id = ?').run(nowIso(), id);
+    // Restored categories come back last, so they never share a place with another item.
+    db.prepare('UPDATE category SET archived_at = NULL, sort_order = ?, updated_at = ? WHERE id = ?').run(
+      nextPosition(db),
+      nowIso(),
+      id,
+    );
     return getCategory(db, id);
   });
 }
@@ -227,19 +235,5 @@ export function deleteCategory(db: Db, id: number, confirm: boolean): { deletedV
     // Remove days that no longer hold any value.
     db.prepare('DELETE FROM day WHERE date NOT IN (SELECT DISTINCT date FROM entry_value)').run();
     return { deletedValues: valueCount };
-  });
-}
-
-/** Reorder: listed ids come first in the given order, the rest keep their relative order. */
-export function reorderCategories(db: Db, ids: number[]): Category[] {
-  return transaction(db, () => {
-    const all = listCategories(db, { includeArchived: true });
-    const known = new Set(all.map((c) => c.id));
-    if (new Set(ids).size !== ids.length) throw badRequest('Duplicate ids in order');
-    for (const id of ids) if (!known.has(id)) throw notFound(`Category ${id}`);
-    const rest = all.filter((c) => !ids.includes(c.id)).map((c) => c.id);
-    const update = db.prepare('UPDATE category SET sort_order = ? WHERE id = ?');
-    [...ids, ...rest].forEach((id, index) => update.run(index, id));
-    return listCategories(db, { includeArchived: true });
   });
 }

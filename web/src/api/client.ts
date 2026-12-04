@@ -1,3 +1,4 @@
+import type { OrderItem } from '@shared/layout';
 import type {
   AuthStatus,
   Category,
@@ -86,7 +87,6 @@ export const api = {
   restoreCategory: (id: number) => request<Category>('POST', `/api/categories/${id}/restore`),
   deleteCategory: (id: number, confirm = false) =>
     request<{ deletedValues: number }>('DELETE', `/api/categories/${id}${qs({ confirm: confirm || undefined })}`),
-  reorderCategories: (ids: number[]) => request<Category[]>('PUT', '/api/categories/order', { ids }),
 
   // Groups
   groups: () => request<CategoryGroup[]>('GET', '/api/groups'),
@@ -95,7 +95,8 @@ export const api = {
   setGroupFullWidth: (id: number, fullWidth: boolean) =>
     request<CategoryGroup>('PATCH', `/api/groups/${id}`, { fullWidth }),
   deleteGroup: (id: number) => request<{ ungroupedCategories: number }>('DELETE', `/api/groups/${id}`),
-  reorderGroups: (ids: number[]) => request<CategoryGroup[]>('PUT', '/api/groups/order', { ids }),
+  /** Reorder one level: every top-level item, or every category of one group. */
+  reorder: (items: OrderItem[]) => request<{ ok: true }>('PUT', '/api/order', { items }),
 
   // Days
   day: (date: string) => request<DayResponse>('GET', `/api/days/${date}`),

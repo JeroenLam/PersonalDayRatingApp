@@ -172,15 +172,29 @@ describe('archive, restore, delete and reorder', () => {
     expect((await t.call('GET', `/api/categories/${c.body.id}`)).status).toBe(404);
   });
 
-  it('reorders categories', async () => {
+  it('reorders a set of items within the places they hold', async () => {
     const a = await t.call('POST', '/api/categories', rating);
     const b = await t.call('POST', '/api/categories', bool);
     const c = await t.call('POST', '/api/categories', text);
-    await t.call('PUT', '/api/categories/order', { ids: [c.body.id, a.body.id] });
+    // Swap the first and the last; the middle one keeps its place.
+    const cat = (id: number) => ({ type: 'category', id });
+    expect((await t.call('PUT', '/api/order', { items: [cat(c.body.id), cat(a.body.id)] })).status).toBe(200);
     const names = (await t.call('GET', '/api/categories')).body.map((x: { name: string }) => x.name);
-    expect(names).toEqual(['Goals', 'Day score', 'Was sick']);
+    expect(names).toEqual(['Goals', 'Was sick', 'Day score']);
     expect(b.status).toBe(201);
-    expect((await t.call('PUT', '/api/categories/order', { ids: [999] })).status).toBe(404);
-    expect((await t.call('PUT', '/api/categories/order', { ids: [a.body.id, a.body.id] })).status).toBe(400);
+    expect((await t.call('PUT', '/api/order', { items: [cat(999)] })).status).toBe(404);
+    expect((await t.call('PUT', '/api/order', { items: [cat(a.body.id), cat(a.body.id)] })).status).toBe(400);
+    expect((await t.call('PUT', '/api/order', { items: [{ type: 'day', id: 1 }] })).status).toBe(400);
+  });
+
+  it('puts a category last when it moves to another group or is restored', async () => {
+    const g = await t.call('POST', '/api/groups', { name: 'Work' });
+    const a = await t.call('POST', '/api/categories', rating);
+    const b = await t.call('POST', '/api/categories', bool);
+    const moved = await t.call('PATCH', `/api/categories/${a.body.id}`, { groupId: g.body.id });
+    expect(moved.body.category.sortOrder).toBeGreaterThan(b.body.sortOrder);
+    await t.call('POST', `/api/categories/${b.body.id}/archive`);
+    const restored = await t.call('POST', `/api/categories/${b.body.id}/restore`);
+    expect(restored.body.sortOrder).toBeGreaterThan(moved.body.category.sortOrder);
   });
 });

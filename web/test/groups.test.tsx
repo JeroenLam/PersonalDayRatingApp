@@ -26,19 +26,30 @@ const cat = (id: number, kind: Category['kind'], groupId: number | null = null):
 const group = (id: number, name: string): CategoryGroup => ({ id, name, fullWidth: false, sortOrder: id, createdAt: '', updatedAt: '' });
 
 describe('buildDayLayout', () => {
-  it('orders ungrouped ratings, groups, ungrouped yes/no, then ungrouped text', () => {
-    const cats = [cat(1, 'text'), cat(2, 'boolean'), cat(3, 'rating'), cat(4, 'boolean', 10), cat(5, 'rating', 10)];
-    const layout = buildDayLayout(cats, [group(10, 'Work'), group(11, 'Empty')]);
-    expect(layout.map((s) => s.type)).toEqual(['field', 'group', 'ungrouped-booleans', 'field']);
-    expect(layout[0]).toMatchObject({ category: { id: 3 } });
-    expect(layout[1]).toMatchObject({ group: { name: 'Work' }, booleans: [{ id: 4 }], others: [{ id: 5 }] });
-    expect(layout[2]).toMatchObject({ title: 'Other', booleans: [{ id: 2 }] });
-    expect(layout[3]).toMatchObject({ category: { id: 1 } });
+  // `cat(id, kind, group)` has sortOrder = id; `group(id)` too, so ids set the shared order.
+  it('follows the shared order of groups and ungrouped categories', () => {
+    const cats = [cat(1, 'rating'), cat(3, 'text'), cat(5, 'boolean', 2), cat(6, 'rating', 2), cat(7, 'rating', 4)];
+    const layout = buildDayLayout(cats, [group(2, 'Work'), group(4, 'Health'), group(8, 'Empty')]);
+    expect(layout.map((s) => (s.type === 'field' ? `c${s.category.id}` : s.type === 'group' ? s.group.name : s.type))).toEqual([
+      'c1',
+      'Work',
+      'c3',
+      'Health',
+    ]);
+    expect(layout[1]).toMatchObject({ booleans: [{ id: 5 }], others: [{ id: 6 }] });
+  });
+
+  it('puts neighbouring ungrouped yes/no properties in one card, and separate runs in separate cards', () => {
+    const cats = [cat(1, 'boolean'), cat(2, 'boolean'), cat(3, 'rating'), cat(4, 'boolean')];
+    const layout = buildDayLayout(cats, []);
+    expect(layout.map((s) => s.type)).toEqual(['ungrouped-booleans', 'field', 'ungrouped-booleans']);
+    expect(layout[0]).toMatchObject({ key: 'u1', title: 'Other', booleans: [{ id: 1 }, { id: 2 }] });
+    expect(layout[2]).toMatchObject({ key: 'u4', booleans: [{ id: 4 }] });
   });
 
   it('avoids a title clash with a user group called Other', () => {
     const layout = buildDayLayout([cat(1, 'boolean'), cat(2, 'boolean', 10)], [group(10, 'Other')]);
-    expect(layout[1]).toMatchObject({ type: 'ungrouped-booleans', title: 'Ungrouped' });
+    expect(layout[0]).toMatchObject({ type: 'ungrouped-booleans', title: 'Ungrouped' });
   });
 
   it('treats categories of a deleted group as ungrouped', () => {

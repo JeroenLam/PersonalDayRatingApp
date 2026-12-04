@@ -2,10 +2,14 @@
  * Versioned schema migrations. Append new entries; never edit an applied one.
  * Kept as TypeScript strings so they are bundled into the server build.
  */
+import type { Db } from './database';
+
 export interface Migration {
   version: number;
   name: string;
   sql: string;
+  /** Data changes that are easier in code; runs after `sql`, in the same transaction. */
+  run?: (db: Db) => void;
 }
 
 export const migrations: Migration[] = [
@@ -111,5 +115,31 @@ export const migrations: Migration[] = [
       UPDATE category SET full_width = 1 WHERE kind = 'text';
       ALTER TABLE category_group ADD COLUMN full_width INTEGER NOT NULL DEFAULT 0 CHECK (full_width IN (0, 1));
     `,
+  },
+  {
+    version: 5,
+    name: 'shared top-level order of groups and ungrouped categories',
+    sql: '',
+    // Groups and ungrouped categories now share one order. Number them so the
+    // day page looks as before: ungrouped ratings, groups, ungrouped yes/no,
+    // ungrouped text. Grouped categories follow, keeping their order.
+    run: (db) => {
+      const groups = db.prepare('SELECT id FROM category_group ORDER BY sort_order, id').all() as { id: number }[];
+      const cats = db
+        .prepare(
+          `SELECT c.id, c.kind, g.id AS group_id FROM category c
+           LEFT JOIN category_group g ON g.id = c.group_id ORDER BY c.sort_order, c.id`,
+        )
+        .all() as { id: number; kind: string; group_id: number | null }[];
+      const ungrouped = (kind: string) => cats.filter((c) => c.group_id === null && c.kind === kind);
+      const setCat = db.prepare('UPDATE category SET sort_order = ? WHERE id = ?');
+      const setGroup = db.prepare('UPDATE category_group SET sort_order = ? WHERE id = ?');
+      let pos = 0;
+      for (const c of ungrouped('rating')) setCat.run(pos++, c.id);
+      for (const g of groups) setGroup.run(pos++, g.id);
+      for (const c of ungrouped('boolean')) setCat.run(pos++, c.id);
+      for (const c of ungrouped('text')) setCat.run(pos++, c.id);
+      for (const c of cats.filter((c) => c.group_id !== null)) setCat.run(pos++, c.id);
+    },
   },
 ];

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Categories without a group now sit on the top level of the Settings tree,
+  next to the groups, so they can be moved between groups; the day page
+  follows that order. Ungrouped yes/no properties next to each other share one
+  compact card. Existing data keeps its current day-page order. API:
+  `PUT /api/order` replaces `PUT /api/categories/order` and
+  `PUT /api/groups/order`.
+- The slider shows the numbers of its scale, a coloured value once recorded,
+  and "Not set" (instead of "–") while empty; a tap on an empty slider records
+  the value it shows.
 - Ratings can use a slider instead of number buttons: choose *Input → Slider*
   when editing a rating category.
 - Layout width is configurable. On wide screens the day page has two columns;
@@ -12,8 +21,8 @@
 - Settings shows categories as a tree under their groups, like the `tree`
   command: group rows are tinted folders with their own actions (add a
   category to the group, rename, move, delete), categories hang below them
-  with tree lines, and categories without a group sit under "Not in a group".
-  The up/down arrows move a category among the others in its group. This
+  with tree lines, and categories without a group sit on the top level next
+  to the groups. The up/down arrows move an item within its level. This
   replaces the separate Categories and Groups lists.
 - The repository is public and renamed to
   [JeroenLam/PersonalDayRatingApp](https://github.com/JeroenLam/PersonalDayRatingApp).

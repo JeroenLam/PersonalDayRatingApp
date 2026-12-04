@@ -1,7 +1,10 @@
 import type { CategoryGroup } from '@shared/types';
 import type { GroupUpdateInput } from '@shared/validation';
 import { nowIso, transaction, type Db } from '../db/database';
-import { badRequest, conflict, notFound } from '../errors';
+import { conflict, notFound } from '../errors';
+import { groupMembers, topLevelItems } from '@shared/layout';
+import { listCategories } from './categories';
+import { nextPosition } from './order';
 
 interface GroupRow {
   id: number;
@@ -41,9 +44,7 @@ function assertNameFree(db: Db, name: string, exceptId?: number): void {
 export function createGroup(db: Db, name: string, fullWidth = false): CategoryGroup {
   return transaction(db, () => {
     assertNameFree(db, name);
-    const { next } = db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS next FROM category_group').get() as {
-      next: number;
-    };
+    const next = nextPosition(db);
     const now = nowIso();
     const res = db
       .prepare('INSERT INTO category_group (name, full_width, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
@@ -73,25 +74,25 @@ export function renameGroup(db: Db, id: number, name: string): CategoryGroup {
   return updateGroup(db, id, { name });
 }
 
-/** Delete a group. Its categories become ungrouped; no values are lost. */
+/**
+ * Delete a group. Its categories become ungrouped and take the group's place
+ * in the top-level order; no values are lost.
+ */
 export function deleteGroup(db: Db, id: number): { ungroupedCategories: number } {
   return transaction(db, () => {
     getGroup(db, id);
-    const { n } = db.prepare('SELECT COUNT(*) AS n FROM category WHERE group_id = ?').get(id) as { n: number };
+    const categories = listCategories(db, { includeArchived: true });
+    const members = groupMembers(categories, id);
+    // Renumber the top level with the group replaced by its categories.
+    const setCat = db.prepare('UPDATE category SET sort_order = ? WHERE id = ?');
+    const setGroup = db.prepare('UPDATE category_group SET sort_order = ? WHERE id = ?');
+    let pos = 0;
+    for (const item of topLevelItems(categories, listGroups(db))) {
+      if (item.type === 'category') setCat.run(pos++, item.category.id);
+      else if (item.group.id !== id) setGroup.run(pos++, item.group.id);
+      else for (const c of members) setCat.run(pos++, c.id);
+    }
     db.prepare('DELETE FROM category_group WHERE id = ?').run(id);
-    return { ungroupedCategories: n };
-  });
-}
-
-export function reorderGroups(db: Db, ids: number[]): CategoryGroup[] {
-  return transaction(db, () => {
-    const all = listGroups(db);
-    const known = new Set(all.map((g) => g.id));
-    if (new Set(ids).size !== ids.length) throw badRequest('Duplicate ids in order');
-    for (const id of ids) if (!known.has(id)) throw notFound(`Group ${id}`);
-    const rest = all.filter((g) => !ids.includes(g.id)).map((g) => g.id);
-    const update = db.prepare('UPDATE category_group SET sort_order = ? WHERE id = ?');
-    [...ids, ...rest].forEach((id, index) => update.run(index, id));
-    return listGroups(db);
+    return { ungroupedCategories: members.length };
   });
 }

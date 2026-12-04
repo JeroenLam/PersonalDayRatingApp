@@ -2,6 +2,7 @@ import type { CategoryCreateInput } from '@shared/validation';
 import { transaction, type Db } from './db/database';
 import { createCategory, updateCategory } from './services/categories';
 import { createGroup } from './services/groups';
+import { applyOrder } from './services/order';
 
 /** Starter groups and the starter categories placed in them. */
 export const STARTER_GROUPS: Record<string, string[]> = {
@@ -42,10 +43,14 @@ export function seedIfEmpty(db: Db): boolean {
     const goals = created.find((c) => c.name === 'Goals for tomorrow');
     const reflection = created.find((c) => c.name === 'Reflection');
     if (goals && reflection) updateCategory(db, reflection.id, { reflectsCategoryId: goals.id });
-    for (const [groupName, members] of Object.entries(STARTER_GROUPS)) {
+    const groups = Object.entries(STARTER_GROUPS).map(([groupName, members]) => {
       const group = createGroup(db, groupName);
       for (const c of created.filter((c) => members.includes(c.name))) updateCategory(db, c.id, { groupId: group.id });
-    }
+      return group;
+    });
+    // Top level: ratings, then the groups, then the text fields.
+    const top = (kind: string) => created.filter((c) => c.kind === kind).map((c) => ({ type: 'category' as const, id: c.id }));
+    applyOrder(db, [...top('rating'), ...groups.map((g) => ({ type: 'group' as const, id: g.id })), ...top('text')]);
   });
   return true;
 }

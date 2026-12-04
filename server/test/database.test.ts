@@ -7,7 +7,7 @@ const now = '2026-01-01T00:00:00.000Z';
 describe('migrations', () => {
   it('applies pending migrations once', () => {
     const db = openDatabase(':memory:');
-    expect(migrate(db)).toEqual([1, 2, 3, 4]);
+    expect(migrate(db)).toEqual([1, 2, 3, 4, 5]);
     expect(migrate(db)).toEqual([]);
   });
 
@@ -21,12 +21,40 @@ describe('migrations', () => {
     insert.run('Score', 'rating', 1, 10, now, now);
     insert.run('Notes', 'text', null, null, now, now);
     db.prepare(`INSERT INTO category_group (name, sort_order, created_at, updated_at) VALUES ('Work', 0, ?, ?)`).run(now, now);
-    expect(migrate(db)).toEqual([4]);
+    expect(migrate(db, migrations.filter((m) => m.version <= 4))).toEqual([4]);
     expect(db.prepare('SELECT name, rating_style, full_width FROM category ORDER BY name').all()).toEqual([
       { name: 'Notes', rating_style: 'buttons', full_width: 1 },
       { name: 'Score', rating_style: 'buttons', full_width: 0 },
     ]);
     expect(db.prepare('SELECT full_width FROM category_group').get()).toEqual({ full_width: 0 });
+  });
+
+  it('keeps the day page order when groups and categories start sharing one order (v5)', () => {
+    const db = openDatabase(':memory:');
+    migrate(db, migrations.filter((m) => m.version < 5));
+    const group = db.prepare(`INSERT INTO category_group (name, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?)`);
+    group.run('Work', 0, now, now);
+    group.run('Health', 1, now, now);
+    const cat = db.prepare(
+      `INSERT INTO category (name, icon, kind, group_id, sort_order, created_at, updated_at, min_value, max_value)
+       VALUES (?, 'mdi-star', ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    // Old order mixed the kinds; the day page showed ratings, groups, yes/no, text.
+    cat.run('Notes', 'text', null, 0, now, now, null, null);
+    cat.run('Sick', 'boolean', null, 1, now, now, null, null);
+    cat.run('Mood', 'rating', null, 2, now, now, 1, 10);
+    cat.run('Office', 'boolean', 1, 3, now, now, null, null);
+    cat.run('Late', 'boolean', 1, 4, now, now, null, null);
+    expect(migrate(db)).toEqual([5]);
+    const rows = db
+      .prepare(
+        `SELECT name, sort_order AS pos FROM category WHERE group_id IS NULL
+         UNION ALL SELECT '[' || name || ']', sort_order FROM category_group ORDER BY pos`,
+      )
+      .all() as { name: string }[];
+    expect(rows.map((r) => r.name)).toEqual(['Mood', '[Work]', '[Health]', 'Sick', 'Notes']);
+    const grouped = db.prepare('SELECT name FROM category WHERE group_id = 1 ORDER BY sort_order').all();
+    expect(grouped).toEqual([{ name: 'Office' }, { name: 'Late' }]);
   });
 
   it('rolls back a failing migration completely', () => {

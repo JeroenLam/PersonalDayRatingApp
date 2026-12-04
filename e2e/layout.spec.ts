@@ -5,7 +5,7 @@ test('a rating can use a slider instead of buttons', async ({ page }) => {
   await page.getByRole('link', { name: /Sleep score/ }).click();
   await page.getByText('Slider', { exact: true }).click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByRole('list', { name: 'Categories not in a group' })).toContainText('Rating 1–10 · slider');
+  await expect(page.getByRole('list', { name: 'Categories and groups' })).toContainText('Rating 1–10 · slider');
 
   await page.goto('/day/2026-03-02');
   const sleep = field(page, 'Sleep score');

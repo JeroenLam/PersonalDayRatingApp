@@ -84,7 +84,6 @@ A category:
 | `POST /api/categories/:id/archive` | | The category |
 | `POST /api/categories/:id/restore` | | The category (409 `name_taken` if an active one has its name) |
 | `DELETE /api/categories/:id` | `?confirm=true` required when values exist | `{ deletedValues }` or 409 `confirmation_required` with `valueCount` |
-| `PUT /api/categories/order` | `{ ids: [3, 1, 2] }` | All categories; listed ids first, the rest keep their order |
 
 Narrowing a rating range never deletes values; values outside the new range are
 kept and counted in `outOfRangeCount`.
@@ -101,9 +100,17 @@ columns.
 | `GET /api/groups` | | Groups in display order |
 | `POST /api/groups` | `{ name, fullWidth? }` | 201 with the group |
 | `PATCH /api/groups/:id` | `{ name?, fullWidth? }` (at least one) | The updated group |
-| `DELETE /api/groups/:id` | | `{ ungroupedCategories }`; its categories become ungrouped |
-| `PUT /api/groups/order` | `{ ids: [...] }` | All groups; listed ids first |
+| `DELETE /api/groups/:id` | | `{ ungroupedCategories }`; its categories become ungrouped, in the group's place |
+| `PUT /api/order` | `{ items: [{ "type": "group" \| "category", "id": 2 }, ...] }` | `{ ok: true }`: the listed items swap places among the positions they hold |
 
+**Order.** Groups and categories share one position counter (`sortOrder`).
+The top level of the day page is the groups plus the categories without a
+group, sorted by `sortOrder` (ties: groups first, then by id); the categories
+of a group are sorted among themselves the same way. To reorder, send one
+whole level to `PUT /api/order`: every top-level item, or every category of
+one group. New items, categories moved to another group and restored
+categories are placed last. Deleting a group puts its categories where the
+group was.
 ## Days and values
 
 | Method and path | Body / query | Result |

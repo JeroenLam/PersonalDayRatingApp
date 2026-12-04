@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify';
-import { groupCreateSchema, groupOrderSchema, groupUpdateSchema } from '@shared/validation';
+import { groupCreateSchema, groupUpdateSchema, orderSchema } from '@shared/validation';
 import type { Db } from '../db/database';
-import { createGroup, deleteGroup, listGroups, reorderGroups, updateGroup } from '../services/groups';
+import { createGroup, deleteGroup, listGroups, updateGroup } from '../services/groups';
+import { applyOrder } from '../services/order';
 import { idParam } from './params';
 
 export function groupRoutes(app: FastifyInstance, db: Db): void {
@@ -18,5 +19,9 @@ export function groupRoutes(app: FastifyInstance, db: Db): void {
 
   app.delete('/api/groups/:id', async (req) => deleteGroup(db, idParam.parse((req.params as { id: string }).id)));
 
-  app.put('/api/groups/order', async (req) => reorderGroups(db, groupOrderSchema.parse(req.body).ids));
+  // One order for groups and categories: see services/order.ts.
+  app.put('/api/order', async (req) => {
+    applyOrder(db, orderSchema.parse(req.body).items);
+    return { ok: true };
+  });
 }

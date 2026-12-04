@@ -505,27 +505,77 @@ textarea {
 }
 
 .rating-slider {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.rating-slider-row {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+}
+
+.rating-slider-track {
+  flex: 1;
+  min-width: 0;
 }
 
 .rating-slider input[type='range'] {
-  flex: 1;
+  display: block;
+  width: 100%;
   min-height: 44px;
+  margin: 0;
   accent-color: var(--primary);
 }
 
 .rating-slider input.unset {
-  opacity: 0.4;
+  opacity: 0.45;
+}
+
+/* Numbers under the track, placed where the thumb stops for each value. The
+   thumb centre runs from about 8px in from each end. */
+.rating-scale {
+  position: relative;
+  height: 1.3em;
+  margin: -6px 8px 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.rating-scale span {
+  position: absolute;
+  transform: translateX(-50%);
 }
 
 .rating-readout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3em;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
   font-weight: 700;
   font-size: 1.2rem;
-  min-width: 2.5em;
-  text-align: center;
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 35%);
+}
+
+.rating-readout.unset {
+  text-shadow: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface-2);
+}
+
+.slider-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
 }
 
 /* Text */
@@ -802,17 +852,11 @@ textarea {
   background: var(--primary-soft);
 }
 
-.ungrouped-node {
-  background: var(--surface-2);
-}
-
-.group-node .category-name,
-.ungrouped-node .category-name {
+.group-node .category-name {
   min-width: 120px;
 }
 
-.group-node .category-name > span,
-.ungrouped-node .category-name > span {
+.group-node .category-name > span {
   font-weight: 700;
 }
 

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { RatingInput, TextInput } from '../src/components/inputs';
+import { RatingInput, scaleLabels, TextInput } from '../src/components/inputs';
 
 describe('RatingInput', () => {
   it('shows one button per step and reports clicks', async () => {
@@ -50,12 +50,36 @@ describe('RatingInput', () => {
     expect(onChange).toHaveBeenCalledWith(7);
   });
 
+  it('shows the numbers of the scale and a clear "Not set" state', () => {
+    render(<RatingInput labelledBy="x" value={null} min={1} max={10} display="slider" onChange={() => {}} />);
+    expect(document.querySelectorAll('.rating-scale span')).toHaveLength(10);
+    expect(screen.getByText('Not set')).toBeInTheDocument();
+    expect(screen.queryByText('–')).toBeNull();
+  });
+
+  it('records the shown value when an unset slider is tapped', async () => {
+    const onChange = vi.fn();
+    render(<RatingInput labelledBy="x" value={null} min={1} max={10} display="slider" onChange={onChange} />);
+    await userEvent.click(screen.getByRole('slider'));
+    expect(onChange).toHaveBeenCalledWith(6);
+  });
+
   it('offers to clear a value set with the slider', async () => {
     const onChange = vi.fn();
     render(<RatingInput labelledBy="x" value={7} min={1} max={10} display="slider" onChange={onChange} />);
-    expect(screen.getByText('7')).toBeInTheDocument();
+    expect(document.querySelector('output.rating-readout')).toHaveTextContent('7');
     await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(onChange).toHaveBeenCalledWith(null);
+  });
+});
+
+describe('scaleLabels', () => {
+  it('lists every value for small ranges and round steps for large ones', () => {
+    expect(scaleLabels(1, 5)).toEqual([1, 2, 3, 4, 5]);
+    expect(scaleLabels(0, 10)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(scaleLabels(0, 100)).toEqual([0, 20, 40, 60, 80, 100]);
+    expect(scaleLabels(1, 100)).toEqual([1, 20, 40, 60, 80, 100]);
+    expect(scaleLabels(-10, 10)).toEqual([-10, -5, 0, 5, 10]);
   });
 });
 

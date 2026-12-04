@@ -14,6 +14,18 @@ interface RatingInputProps {
 /** Ranges with more steps than this always use a slider: the buttons would not fit. */
 export const MAX_BUTTON_STEPS = 11;
 
+/** Numbers under a slider: every value for small ranges, otherwise about six evenly spaced ones. */
+export function scaleLabels(min: number, max: number): number[] {
+  const steps = max - min;
+  if (steps <= 0) return [min];
+  if (steps < MAX_BUTTON_STEPS) return Array.from({ length: steps + 1 }, (_, i) => min + i);
+  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find((s) => steps / s <= 6) ?? Math.ceil(steps / 6);
+  const labels = [min];
+  for (let n = Math.ceil(min / step) * step; n < max; n += step) if (n > min && (n - min) / steps > 0.08 && (max - n) / steps > 0.08) labels.push(n);
+  labels.push(max);
+  return labels;
+}
+
 /**
  * Whole-number rating: a row of buttons, or a slider with a numeric readout
  * when chosen or when the range is too large for buttons.
@@ -23,21 +35,47 @@ export function RatingInput({ labelledBy, value, min, max, display = 'buttons', 
   const outOfRange = value !== null && (value < min || value > max);
 
   if (display === 'slider' || steps > MAX_BUTTON_STEPS) {
+    const shown = value === null ? null : Math.min(max, Math.max(min, value));
     return (
       <div className="rating-slider">
-        <input
-          type="range"
-          min={min}
-          max={max}
-          step={1}
-          value={value ?? Math.round((min + max) / 2)}
-          aria-labelledby={labelledBy}
-          aria-valuetext={value === null ? 'Not recorded' : String(value)}
-          className={value === null ? 'unset' : ''}
-          onChange={(e) => onChange(Number(e.target.value))}
-        />
-        <output className="rating-readout">{value ?? '–'}</output>
-        {value !== null && (
+        <div className="rating-slider-row">
+          <div className="rating-slider-track">
+            <input
+              type="range"
+              min={min}
+              max={max}
+              step={1}
+              value={shown ?? Math.round((min + max) / 2)}
+              aria-labelledby={labelledBy}
+              aria-valuetext={value === null ? 'Not recorded' : String(value)}
+              className={value === null ? 'unset' : ''}
+              style={shown !== null ? { accentColor: ratingColor(shown, min, max) } : undefined}
+              onChange={(e) => onChange(Number(e.target.value))}
+              // A tap on the thumb of an unset slider records the value it shows.
+              onClick={(e) => value === null && onChange(Number(e.currentTarget.value))}
+            />
+            <div className="rating-scale" aria-hidden="true">
+              {scaleLabels(min, max).map((n) => (
+                <span key={n} style={{ left: `${((n - min) / (max - min)) * 100}%` }}>
+                  {n}
+                </span>
+              ))}
+            </div>
+          </div>
+          {value === null ? (
+            <output className="rating-readout unset">Not set</output>
+          ) : (
+            <output
+              className="rating-readout"
+              style={{ background: ratingColor(shown!, min, max), borderColor: 'transparent' }}
+            >
+              {value}
+            </output>
+          )}
+        </div>
+        {value === null ? (
+          <p className="slider-hint">Slide or tap the bar to record a value.</p>
+        ) : (
           <button type="button" className="link-button" onClick={() => onChange(null)}>
             Clear
           </button>
