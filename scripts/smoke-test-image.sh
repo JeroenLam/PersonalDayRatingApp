@@ -46,7 +46,13 @@ docker rm -f "$NAME" >/dev/null
 # A host folder mounted at /data that belongs to another user (often root).
 BIND=$(mktemp -d)
 chmod 755 "$BIND"
-cleanup_bind() { docker run --rm --entrypoint sh -v "$BIND:/data" "$IMAGE" -c 'rm -rf /data/* /data/.[!.]*' >/dev/null 2>&1 || true; rm -rf "$BIND"; }
+# The container takes ownership of the folder, so empty it and hand it back from
+# inside a container before removing it. Cleanup never fails the test.
+cleanup_bind() {
+  docker run --rm --entrypoint sh -v "$BIND:/data" "$IMAGE" \
+    -c "rm -rf /data/* /data/.[!.]*; chown $(id -u):$(id -g) /data" >/dev/null 2>&1 || true
+  rm -rf "$BIND" || true
+}
 trap 'cleanup; cleanup_bind' EXIT
 docker run -d --name "$NAME" -p "127.0.0.1:$PORT:8080" -v "$BIND:/data" "$IMAGE" >/dev/null
 for _ in $(seq 1 30); do
