@@ -1,0 +1,89 @@
+/* ---- Trends: yes/no properties ---- */
+.boolean-stats > h2 {
+  font-size: 1.2rem;
+  margin: 24px 0 12px;
+}
+.boolean-stat h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.yes-summary {
+  margin: 0;
+}
+.yes-summary strong {
+  font-size: 1.3rem;
+}
+.yes-chart {
+  margin: 0;
+}
+/* Room above the tallest bar for its count. */
+.yes-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 140px;
+  padding-top: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.yes-bar {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+/* Faint bar: days recorded; filled part: yes days. */
+.yes-bar-track {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: var(--primary-soft);
+  border-radius: 4px 4px 0 0;
+  min-height: 2px;
+}
+.yes-bar-fill {
+  background: var(--yes);
+  border-radius: inherit;
+}
+.yes-bar-count {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text-muted);
+}
+.yes-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.yes-chart-placeholder {
+  height: 160px;
+}
+.yes-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+}
+.yes-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.yes-swatch-recorded {
+  background: var(--primary-soft);
+  margin-left: 8px;
+}
+.yes-swatch-yes {
+  background: var(--yes);
+}

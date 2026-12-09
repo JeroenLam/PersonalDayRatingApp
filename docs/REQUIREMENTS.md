@@ -107,6 +107,7 @@ The single user (the owner of the host) uses the app:
 | FR-H5 | Averages per rating category over a selected period are shown. Stage 8. |
 | FR-H6 | History has a search box that finds text entries (any text category of an active category) containing all the words typed, ignoring case and accents ("cafe" finds "Café"). Words match as prefixes ("walk" finds "walking"); text in double quotes matches as a phrase. The History date range and category filters also apply. |
 | FR-H7 | Search results are listed newest first with date, category and a short snippet with the matching words highlighted; tapping a result opens that day. Results come in pages ("Load more results"); with no match the page says so. The query is kept in the address (`/history?q=`), so it is still there after going back from a day. |
+| FR-H8 | The Trends page shows a section per active yes/no property with, for the selected period, the number of yes days and their share of the recorded days (days with any value; a property without a value counts as no on them, FR-C4). A bar chart shows the yes days per calendar week (Monday to Sunday) for periods up to 92 days, else per calendar month, over the recorded days of that week or month, with a table view of the counts. |
 
 ### 4.4 Summary
 

@@ -8,6 +8,7 @@ import type { Config } from './config';
 import type { Db } from './db/database';
 import { registerErrorHandler } from './errors';
 import { authRoutes } from './routes/auth';
+import { booleanStatsRoutes } from './routes/booleanStats';
 import { categoryRoutes } from './routes/categories';
 import { dayRoutes } from './routes/days';
 import { groupRoutes } from './routes/groups';
@@ -55,6 +56,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   dayRoutes(app, db);
   summaryRoutes(app, db);
   searchRoutes(app, db);
+  booleanStatsRoutes(app, db);
   exportRoutes(app, db);
   notificationRoutes(app, db, opts.pushSender ?? webPushSender(db, config));
   if (config.testApi) testingRoutes(app, db, config);

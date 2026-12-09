@@ -9,6 +9,13 @@
   category and a snippet with the matches highlighted; tap one to open the day.
   The date and category filters also apply. Existing notes are indexed
   automatically on the first start after updating. API: `GET /api/search`.
+- Statistics for yes/no properties on the Trends page. Under *Yes/no
+  properties* each active property gets a card showing how often it was yes
+  in the chosen period, e.g. "40% Yes on 12 of 30 days", with a small bar
+  chart of the yes days per week (periods up to about three months) or per
+  month (longer periods). Only days with something recorded count; on those a
+  property you did not mark yes counts as no. Tap *Show counts as a table* for
+  the numbers. API: `GET /api/stats/booleans?from=&to=`.
 - Yes/no properties are "no" unless you mark them yes. A tap marks yes, the
   next tap sets it back to no (no more separate "not recorded" state or red
   "no" look). On any day with something recorded, an untouched property counts
