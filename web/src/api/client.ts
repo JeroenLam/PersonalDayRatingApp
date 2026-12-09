@@ -1,6 +1,7 @@
 import type { BooleanStatsResponse } from '@shared/booleanStats';
 import type { OrderItem } from '@shared/layout';
 import type { SearchResponse } from '@shared/search';
+import type { PeriodReportResponse, ReportPeriod, WeekdayAveragesResponse } from '@shared/reports';
 import type {
   AuthStatus,
   Category,
@@ -123,6 +124,12 @@ export const api = {
   stats: (today: string) => request<StatsResponse>('GET', `/api/stats${qs({ today })}`),
   booleanStats: (from: string, to: string) =>
     request<BooleanStatsResponse>('GET', `/api/stats/booleans${qs({ from, to })}`),
+
+  // Reports
+  weekdayAverages: (from: string, to: string) =>
+    request<WeekdayAveragesResponse>('GET', `/api/reports/weekdays${qs({ from, to })}`),
+  periodReport: (period: ReportPeriod, date: string, today: string) =>
+    request<PeriodReportResponse>('GET', `/api/reports/period${qs({ period, date, today })}`),
 
   // Notifications
   notifications: () => request<NotificationSettings>('GET', '/api/notifications'),

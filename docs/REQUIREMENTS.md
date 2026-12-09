@@ -108,6 +108,10 @@ The single user (the owner of the host) uses the app:
 | FR-H6 | History has a search box that finds text entries (any text category of an active category) containing all the words typed, ignoring case and accents ("cafe" finds "Café"). Words match as prefixes ("walk" finds "walking"); text in double quotes matches as a phrase. The History date range and category filters also apply. |
 | FR-H7 | Search results are listed newest first with date, category and a short snippet with the matching words highlighted; tapping a result opens that day. Results come in pages ("Load more results"); with no match the page says so. The query is kept in the address (`/history?q=`), so it is still there after going back from a day. |
 | FR-H8 | The Trends page shows a section per active yes/no property with, for the selected period, the number of yes days and their share of the recorded days (days with any value; a property without a value counts as no on them, FR-C4). A bar chart shows the yes days per calendar week (Monday to Sunday) for periods up to 92 days, else per calendar month, over the recorded days of that week or month, with a table view of the counts. |
+| FR-H9 | Trends shows, per active rating category, the average for each weekday (Monday to Sunday) over the selected range as a bar chart, with the highest and lowest weekday named. Days without a value are left out, not counted as zero. |
+| FR-H10 | A report page (Trends → *Reports*, `/reports`) summarises one week (Monday to Sunday), month or year: days filled in out of the days so far, and for each active rating its average, number of days, highest and lowest value with their dates. |
+| FR-H11 | The report lists, for each active yes/no property, the number of days marked yes out of the days filled in, and names the best and worst day: the day with the highest and lowest mean of its ratings, each scaled to its category's own range (the earliest day wins a tie). Both link to the day's editor. |
+| FR-H12 | The report moves to the previous or next period (not past the current one), can jump back to the current period, and keeps the selected period in the URL. |
 
 ### 4.4 Summary
 

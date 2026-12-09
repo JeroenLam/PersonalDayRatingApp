@@ -15,7 +15,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Today', icon: 'mdi-calendar-today', match: ['/day/'] },
   { to: '/history', label: 'History', icon: 'mdi-history' },
   { to: '/summary', label: 'Summary', icon: 'mdi-calendar-month' },
-  { to: '/trends', label: 'Trends', icon: 'mdi-chart-line' },
+  { to: '/trends', label: 'Trends', icon: 'mdi-chart-line', match: ['/reports'] },
   { to: '/settings', label: 'Settings', icon: 'mdi-cog-outline' },
 ];
 
@@ -26,7 +26,7 @@ export function AppShell({ items = NAV_ITEMS }: { items?: NavItem[] }) {
   const isActive = (item: NavItem) =>
     item.to === '/'
       ? pathname === '/' || !!item.match?.some((m) => pathname.startsWith(m))
-      : pathname.startsWith(item.to);
+      : pathname.startsWith(item.to) || !!item.match?.some((m) => pathname.startsWith(m));
 
   return (
     <div className="shell">

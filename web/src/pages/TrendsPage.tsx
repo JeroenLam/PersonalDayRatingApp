@@ -8,6 +8,7 @@ import { formatAverage, numericPoints, rangeDates, RANGE_OPTIONS, type TrendRang
 import { useToday } from '../lib/useToday';
 import { useCategories } from '../state/categories';
 import { BooleanStatsSection } from './trends/BooleanStatsSection';
+import { WeekdaySection } from './trends/WeekdaySection';
 
 const PERIOD_LABEL: Record<number, string> = { 7: '7 days', 30: '30 days', 365: '1 year' };
 
@@ -58,7 +59,12 @@ export function TrendsPage() {
 
   return (
     <div className="page trends-page">
-      <h1>Trends</h1>
+      <div className="page-header">
+        <h1>Trends</h1>
+        <Link className="button subtle" to="/reports">
+          <Icon name="mdi-file-chart-outline" /> Reports
+        </Link>
+      </div>
       {error && (
         <p className="banner error" role="alert">
           {error}
@@ -138,6 +144,7 @@ export function TrendsPage() {
       })}
 
       <BooleanStatsSection from={from} to={to} />
+      <WeekdaySection from={from} to={to} ratings={ratings} />
     </div>
   );
 }
