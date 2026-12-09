@@ -194,6 +194,16 @@ in the editor, with a slider that shows the numbers of its scale. An empty
 slider reads *Not set*; slide or tap it to record a value. Ranges of more than
 11 values always use a slider.
 
+## Trends
+
+The Trends page plots each rating over the chosen period (7 days, 30 days,
+1 year or custom) with its averages. Below the charts, *Yes/no properties*
+has a card per active yes/no property: how often it was yes, e.g. *"40% Yes
+on 12 of 30 days"*, and a bar per week (periods up to 92 days) or per month
+(longer periods) with the yes days over the days recorded. Only days with
+something recorded count; on those, a property you did not mark yes counts as
+no. *Show counts as a table* lists the numbers.
+
 ## Reminders (notifications)
 
 Settings → Reminders sets daily notifications:

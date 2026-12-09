@@ -211,6 +211,26 @@ are ignored, not counted as zero; `average` is rounded to two decimals and is
 }
 ```
 
+`GET /api/stats/booleans?from=YYYY-MM-DD&to=YYYY-MM-DD` counts, per active
+yes/no category, the days it was yes in the range. `recordedDays` are the days
+with any value (a category without a value counts as no on them, as in
+`/api/values`); days with nothing recorded are left out. `buckets` split the
+range into calendar weeks (Monday to Sunday) when it spans at most 92 days,
+else into calendar months (`bucket` says which); the first and last are
+clipped to the range. `400` when `to` is before `from`.
+
+```json
+{
+  "from": "2026-03-02", "to": "2026-03-10", "bucket": "week", "recordedDays": 6,
+  "categories": [
+    { "categoryId": 3, "yesDays": 3, "recordedDays": 6, "buckets": [
+      { "start": "2026-03-02", "end": "2026-03-08", "yesDays": 2, "recordedDays": 5 },
+      { "start": "2026-03-09", "end": "2026-03-10", "yesDays": 1, "recordedDays": 1 }
+    ] }
+  ]
+}
+```
+
 ## Reminders and notifications
 
 Reminders are sent by the server as Web Push messages (VAPID). The key pair is

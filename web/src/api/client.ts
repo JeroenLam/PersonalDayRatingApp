@@ -1,3 +1,4 @@
+import type { BooleanStatsResponse } from '@shared/booleanStats';
 import type { OrderItem } from '@shared/layout';
 import type {
   AuthStatus,
@@ -117,6 +118,8 @@ export const api = {
   setTrackingStart: (date: string | null) =>
     request<SettingsResponse>('PUT', '/api/settings/tracking-start', { date }),
   stats: (today: string) => request<StatsResponse>('GET', `/api/stats${qs({ today })}`),
+  booleanStats: (from: string, to: string) =>
+    request<BooleanStatsResponse>('GET', `/api/stats/booleans${qs({ from, to })}`),
 
   // Notifications
   notifications: () => request<NotificationSettings>('GET', '/api/notifications'),

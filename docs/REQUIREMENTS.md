@@ -105,6 +105,7 @@ The single user (the owner of the host) uses the app:
 | FR-H3 | History can be filtered by date range and by category. |
 | FR-H4 | Rating categories can be plotted over time (line chart with a date range). Stage 8. |
 | FR-H5 | Averages per rating category over a selected period are shown. Stage 8. |
+| FR-H6 | The Trends page shows a section per active yes/no property with, for the selected period, the number of yes days and their share of the recorded days (days with any value; a property without a value counts as no on them, FR-C4). A bar chart shows the yes days per calendar week (Monday to Sunday) for periods up to 92 days, else per calendar month, over the recorded days of that week or month, with a table view of the counts. |
 
 ### 4.4 Summary
 
