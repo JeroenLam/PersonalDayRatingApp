@@ -7,7 +7,7 @@ const now = '2026-01-01T00:00:00.000Z';
 describe('migrations', () => {
   it('applies pending migrations once', () => {
     const db = openDatabase(':memory:');
-    expect(migrate(db)).toEqual([1, 2, 3, 4, 5]);
+    expect(migrate(db)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(migrate(db)).toEqual([]);
   });
 
@@ -45,7 +45,7 @@ describe('migrations', () => {
     cat.run('Mood', 'rating', null, 2, now, now, 1, 10);
     cat.run('Office', 'boolean', 1, 3, now, now, null, null);
     cat.run('Late', 'boolean', 1, 4, now, now, null, null);
-    expect(migrate(db)).toEqual([5]);
+    expect(migrate(db, migrations.filter((m) => m.version <= 5))).toEqual([5]);
     const rows = db
       .prepare(
         `SELECT name, sort_order AS pos FROM category WHERE group_id IS NULL

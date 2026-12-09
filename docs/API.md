@@ -56,7 +56,7 @@ A category:
   "id": 1, "name": "Day score", "icon": "mdi-emoticon-happy-outline",
   "kind": "rating", "minValue": 1, "maxValue": 10,
   "placeholder": null, "reflectsCategoryId": null, "groupId": 2,
-  "ratingStyle": "buttons", "fullWidth": false,
+  "ratingStyle": "buttons", "fullWidth": false, "required": false,
   "sortOrder": 0, "archived": false,
   "createdAt": "2026-12-03T20:00:00.000Z", "updatedAt": "2026-12-03T20:00:00.000Z"
 }
@@ -72,14 +72,17 @@ A category:
 - `fullWidth` makes the field span both columns of the day page on wide
   screens (or of its group, when the group is full width). It defaults to
   `true` for text categories and `false` for the others.
+- `required` (default `false`): reminders that run "only if not filled" keep
+  being sent until every required category has a value that day, and every
+  reminder names the required categories still missing.
 - Names are unique among active categories, ignoring case.
 
 | Method and path | Body / query | Result |
 |-----------------|--------------|--------|
 | `GET /api/categories` | `?includeArchived=true` | Categories in display order |
 | `GET /api/categories/:id` | | One category |
-| `POST /api/categories` | `{ name, icon, kind, minValue?, maxValue?, placeholder?, reflectsCategoryId?, groupId?, ratingStyle?, fullWidth? }` | 201 with the category |
-| `PATCH /api/categories/:id` | Any of `name, icon, minValue, maxValue, placeholder, reflectsCategoryId, groupId, ratingStyle, fullWidth` | `{ category, outOfRangeCount }` |
+| `POST /api/categories` | `{ name, icon, kind, minValue?, maxValue?, placeholder?, reflectsCategoryId?, groupId?, ratingStyle?, fullWidth?, required? }` | 201 with the category |
+| `PATCH /api/categories/:id` | Any of `name, icon, minValue, maxValue, placeholder, reflectsCategoryId, groupId, ratingStyle, fullWidth, required` | `{ category, outOfRangeCount }` |
 | `GET /api/categories/:id/usage` | `?min=&max=` to preview a new range | `{ valueCount, outOfRangeCount }` |
 | `POST /api/categories/:id/archive` | | The category |
 | `POST /api/categories/:id/restore` | | The category (409 `name_taken` if an active one has its name) |
@@ -227,7 +230,10 @@ with `days` 0 = Monday … 6 = Sunday (default all seven). `PushDevice` is
 
 The server checks every 30 seconds. A reminder is due on its days from its time
 until 15 minutes later, in the stored time zone, at most once per day; with
-`onlyIfNotFilled` it is skipped when that day has a value. The notification
+`onlyIfNotFilled` it is skipped when the day is complete: every required
+category has a value, or, with none required, the day has any value. While
+required categories are missing, `body` ends with a line
+`Still to fill in: <names>`. It goes to every registered device. The notification
 payload is `{ title, body, url, tag }`; the service worker shows it and opens
 `url` when tapped.
 

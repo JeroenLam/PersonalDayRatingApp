@@ -18,6 +18,7 @@ const cat = (id: number, kind: Category['kind'], groupId: number | null = null):
   groupId,
   ratingStyle: 'buttons',
   fullWidth: false,
+  required: false,
   sortOrder: id,
   archived: false,
   createdAt: '',

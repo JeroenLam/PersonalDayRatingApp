@@ -28,6 +28,7 @@ interface FormState {
   ratingStyle: RatingStyle;
   /** null: the default for the kind (text full width, the rest half). */
   fullWidth: boolean | null;
+  required: boolean;
 }
 
 function initialForm(c?: Category, defaults: { kind?: string | null; group?: string | null } = {}): FormState {
@@ -43,6 +44,7 @@ function initialForm(c?: Category, defaults: { kind?: string | null; group?: str
     groupId: c ? (c.groupId ? String(c.groupId) : '') : (defaults.group ?? ''),
     ratingStyle: c?.ratingStyle ?? 'buttons',
     fullWidth: c ? c.fullWidth : null,
+    required: c?.required ?? false,
   };
 }
 
@@ -73,6 +75,7 @@ export function CategoryEditorPage() {
     reflects: useId(),
     group: useId(),
     fullWidth: useId(),
+    required: useId(),
   };
 
   // Fill the form once the category list has loaded.
@@ -100,6 +103,7 @@ export function CategoryEditorPage() {
     icon: form.icon,
     groupId: form.groupId ? Number(form.groupId) : null,
     fullWidth,
+    required: form.required,
     ...(form.kind === 'rating' ? { minValue: min, maxValue: max, ratingStyle: form.ratingStyle } : {}),
     ...(form.kind === 'text'
       ? {
@@ -328,6 +332,22 @@ export function CategoryEditorPage() {
             ))}
           </select>
           <small className="muted">Groups are managed in Settings, in the categories and groups tree.</small>
+        </div>
+
+        <div className="form-row">
+          <label className="check-row" htmlFor={ids.required}>
+            <input
+              id={ids.required}
+              type="checkbox"
+              checked={form.required}
+              onChange={(e) => set('required', e.target.checked)}
+            />
+            Required
+          </label>
+          <small className="muted">
+            Reminders set to “only if the day is not complete” keep coming until every required category has a value
+            (“No” counts), and list the ones still missing.
+          </small>
         </div>
 
         <div className="form-row">

@@ -201,8 +201,15 @@ Settings → Reminders sets daily notifications:
 - **Time and frequency:** every day, weekdays, weekend, or chosen days. Add as
   many reminders as you like, for example one in the evening and a catch-up
   in the morning.
-- **Only if the day is not filled in yet:** skips the reminder when you have
-  already written something that day.
+- **Only if the day is not complete:** skips the reminder once the day is
+  complete. Mark categories as **required** (the *Required* checkbox in a
+  category's editor) and a day is complete only when every required category
+  has a value ("No" counts). Without required categories, a day is complete
+  once anything is recorded.
+- **Missing items:** while required categories are empty, every reminder ends
+  with "Still to fill in: …" naming them. It goes to every device that turned
+  notifications on. The day page shows the same list at the top, and marks
+  required fields with a red *.
 - **Message:** optional text instead of the default.
 
 Each device turns notifications on for itself with *Turn on notifications*

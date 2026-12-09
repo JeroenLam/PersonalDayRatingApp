@@ -27,6 +27,8 @@ export interface Category {
   ratingStyle: RatingStyle;
   /** Use the full width of its container (the day page or a full-width group) instead of half. */
   fullWidth: boolean;
+  /** Must be filled in every day: reminders say which required ones are missing. */
+  required: boolean;
   sortOrder: number;
   archived: boolean;
   createdAt: string;

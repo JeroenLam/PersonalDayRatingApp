@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { addDays, isValidDate } from '@shared/dates';
-import type { DayResponse, EntryValue } from '@shared/types';
+import type { Category, DayResponse, EntryValue } from '@shared/types';
 import { api } from '../api/client';
 import { BooleanGrid } from '../components/BooleanToggle';
 import { CategoryField } from '../components/CategoryField';
@@ -11,6 +11,21 @@ import { Icon } from '../components/Icon';
 import { formatLongDate, relativeDay } from '../lib/format';
 import { useToday } from '../lib/useToday';
 import { useCategories } from '../state/categories';
+
+/** Which required categories still need a value on this day. Hidden when none are required. */
+function RequiredStatus({ categories, values }: { categories: Category[]; values: DayResponse['values'] }) {
+  const required = categories.filter((c) => c.required);
+  if (required.length === 0) return null;
+  const missing = required.filter((c) => values[c.id] == null || values[c.id] === '');
+  return (
+    <p className={`required-status${missing.length === 0 ? ' complete' : ''}`} role="status" aria-live="polite">
+      <Icon name={missing.length === 0 ? 'mdi-check-circle-outline' : 'mdi-asterisk'} />
+      {missing.length === 0
+        ? 'All required categories are filled in.'
+        : `Still required: ${missing.map((c) => c.name).join(', ')}`}
+    </p>
+  );
+}
 
 /** The editor for one day. Without a `:date` route parameter it shows today. */
 export function DayPage() {
@@ -129,6 +144,8 @@ export function DayPage() {
           </Link>
         </div>
       )}
+
+      {ready && <RequiredStatus categories={active} values={day.values} />}
 
       {ready && sections.some((s) => s.type !== 'field') && (
         <p className="hint">Tap a property once for yes, twice for no, and again to clear it.</p>

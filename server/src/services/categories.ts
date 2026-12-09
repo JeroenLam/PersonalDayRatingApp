@@ -20,6 +20,7 @@ interface CategoryRow {
   group_id: number | null;
   rating_style: RatingStyle;
   full_width: number;
+  required: number;
   sort_order: number;
   archived_at: string | null;
   created_at: string;
@@ -39,6 +40,7 @@ function toCategory(row: CategoryRow): Category {
     groupId: row.group_id,
     ratingStyle: row.rating_style,
     fullWidth: row.full_width === 1,
+    required: row.required === 1,
     sortOrder: row.sort_order,
     archived: row.archived_at !== null,
     createdAt: row.created_at,
@@ -101,8 +103,8 @@ export function createCategory(db: Db, input: CategoryCreateInput): Category {
     const result = db
       .prepare(
         `INSERT INTO category (name, icon, kind, min_value, max_value, placeholder, reflects_category_id,
-           group_id, rating_style, full_width, sort_order, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           group_id, rating_style, full_width, required, sort_order, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         input.name,
@@ -116,6 +118,7 @@ export function createCategory(db: Db, input: CategoryCreateInput): Category {
         input.ratingStyle ?? 'buttons',
         // Text fields need room; everything else starts at half width.
         (input.fullWidth ?? input.kind === 'text') ? 1 : 0,
+        input.required ? 1 : 0,
         next,
         now,
         now,
@@ -179,7 +182,7 @@ export function updateCategory(
     }
     db.prepare(
       `UPDATE category SET name = ?, icon = ?, min_value = ?, max_value = ?, placeholder = ?,
-         reflects_category_id = ?, group_id = ?, rating_style = ?, full_width = ?, updated_at = ? WHERE id = ?`,
+         reflects_category_id = ?, group_id = ?, rating_style = ?, full_width = ?, required = ?, updated_at = ? WHERE id = ?`,
     ).run(
       name,
       input.icon ?? current.icon,
@@ -190,6 +193,7 @@ export function updateCategory(
       groupId,
       input.ratingStyle ?? current.ratingStyle,
       (input.fullWidth ?? current.fullWidth) ? 1 : 0,
+      (input.required ?? current.required) ? 1 : 0,
       nowIso(),
       id,
     );

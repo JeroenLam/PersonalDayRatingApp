@@ -19,6 +19,7 @@ const categoryFields = {
   groupId: z.number().int().positive().nullable().optional(),
   ratingStyle: z.enum(RATING_STYLES).optional(),
   fullWidth: z.boolean().optional(),
+  required: z.boolean().optional(),
 };
 
 export const categoryCreateSchema = z.object({

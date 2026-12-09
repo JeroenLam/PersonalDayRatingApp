@@ -5,6 +5,7 @@ import type { ReminderUpdateInput } from '@shared/validation';
 import { api } from '../../api/client';
 import { Icon } from '../../components/Icon';
 import { weekdayNames } from '../../lib/format';
+import { useCategories } from '../../state/categories';
 import { currentSubscription, deviceLabel, pushSupport, subscribe, subscriptionKeys } from '../../lib/push';
 import { daysFor, FREQUENCIES, frequencyOf, toggleDay, type Frequency } from '../../lib/reminders';
 
@@ -12,6 +13,19 @@ const DEVICE_KEY = 'diary:push-device-id';
 const DAY_LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : 'Something went wrong');
+
+/** Which categories make a day complete, for "only if the day is not complete". */
+function RequiredNote() {
+  const { active } = useCategories();
+  const required = active.filter((c) => c.required).map((c) => c.name);
+  return (
+    <p className="muted" data-testid="required-note">
+      {required.length > 0
+        ? `A day is complete when these required categories have a value: ${required.join(', ')}. Reminders list the ones still missing.`
+        : 'No categories are required, so a day counts as complete once anything is recorded. Mark categories as required in their settings.'}
+    </p>
+  );
+}
 
 /** Daily reminders (time, days, message) and which devices receive them. */
 export function RemindersSection() {
@@ -78,6 +92,7 @@ export function RemindersSection() {
       {settings && <DeviceCard settings={settings} onChanged={load} onError={setError} />}
       {settings && (
         <>
+          <RequiredNote />
           {settings.reminders.length === 0 && <p className="muted">No reminders yet.</p>}
           <ul className="reminder-list">
             {settings.reminders.map((r) => (
@@ -173,7 +188,7 @@ function ReminderCard({
           checked={reminder.onlyIfNotFilled}
           onChange={(e) => onChange({ onlyIfNotFilled: e.target.checked })}
         />{' '}
-        Only if the day is not filled in yet
+        Only if the day is not complete
       </label>
       <div className="form-row">
         <label htmlFor={`${id}-message`}>Message</label>

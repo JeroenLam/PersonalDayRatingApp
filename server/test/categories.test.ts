@@ -109,6 +109,18 @@ describe('updating categories', () => {
   });
 });
 
+describe('required categories', () => {
+  it('are optional by default and can be marked required', async () => {
+    const c = await t.call('POST', '/api/categories', { name: 'Mood', icon: 'mdi-star', kind: 'rating' });
+    expect(c.body.required).toBe(false);
+    const r = await t.call('PATCH', `/api/categories/${c.body.id}`, { required: true });
+    expect(r.body.category.required).toBe(true);
+    const d = await t.call('POST', '/api/categories', { name: 'Ran', icon: 'mdi-star', kind: 'boolean', required: true });
+    expect(d.body.required).toBe(true);
+    expect((await t.call('PATCH', `/api/categories/${c.body.id}`, { required: 'yes' })).status).toBe(400);
+  });
+});
+
 describe('rating style and width', () => {
   it('defaults: buttons, text full width and the rest half width', async () => {
     const rating = await t.call('POST', '/api/categories', { name: 'Mood', icon: 'mdi-star', kind: 'rating' });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Reminder } from '@shared/types';
 import { PushFailure, type NotificationPayload, type PushSender, type PushTarget } from '../src/services/push';
-import { isDue, localMoment, runDueReminders, setTimeZone } from '../src/services/reminders';
+import { isDue, localMoment, missingRequired, reminderBody, runDueReminders, setTimeZone } from '../src/services/reminders';
 import { createTestApp } from './helpers';
 
 /** A fake push service that records what it was asked to send. */
@@ -133,6 +133,13 @@ describe('reminders API', () => {
   });
 });
 
+describe('reminderBody', () => {
+  it('adds the missing required categories to the message', () => {
+    expect(reminderBody('Fill it in', [])).toBe('Fill it in');
+    expect(reminderBody(null, ['Mood'])).toBe('How was your day? Take a minute to fill in your diary.\nStill to fill in: Mood');
+  });
+});
+
 describe('runDueReminders', () => {
   it('sends each due reminder once per day, in the configured time zone', async () => {
     const fake = fakeSender();
@@ -163,6 +170,39 @@ describe('runDueReminders', () => {
 
     expect(await runDueReminders(db, fake.send, new Date('2026-03-04T09:00:00Z'))).toEqual({ due: 1, skippedFilled: 1, sent: 0 });
     expect(await runDueReminders(db, fake.send, new Date('2026-03-05T09:00:00Z'))).toEqual({ due: 1, skippedFilled: 0, sent: 1 });
+  });
+
+  it('with required categories, sends until every required one is filled, and lists what is missing', async () => {
+    const fake = fakeSender();
+    const { call, db } = await createTestApp({ pushSender: fake.send, seed: true });
+    setTimeZone(db, 'UTC');
+    await call('POST', '/api/notifications/devices', device(1));
+    await call('POST', '/api/notifications/devices', device(2));
+    await call('POST', '/api/reminders', { time: '09:00', onlyIfNotFilled: true });
+    const categories = (await call('GET', '/api/categories')).body as { id: number; name: string }[];
+    const id = (name: string) => categories.find((c) => c.name === name)!.id;
+    for (const name of ['Day score', 'Sleep score', 'Did exercise']) {
+      await call('PATCH', `/api/categories/${id(name)}`, { required: true });
+    }
+
+    // Something recorded, but not every required category: still sent, to every device.
+    await call('PUT', `/api/days/2026-03-04/values/${id('Day score')}`, { value: 7 });
+    await call('PUT', `/api/days/2026-03-04/values/${id('Was sick')}`, { value: false });
+    expect(missingRequired(db, '2026-03-04')).toEqual(['Sleep score', 'Did exercise']);
+    expect(await runDueReminders(db, fake.send, new Date('2026-03-04T09:00:00Z'))).toEqual({ due: 1, skippedFilled: 0, sent: 2 });
+    expect(fake.sent[0]!.payload.body).toBe(
+      'How was your day? Take a minute to fill in your diary.\nStill to fill in: Sleep score, Did exercise',
+    );
+
+    // "No" counts as filled in. All required filled: skipped.
+    await call('PUT', `/api/days/2026-03-05/values/${id('Day score')}`, { value: 6 });
+    await call('PUT', `/api/days/2026-03-05/values/${id('Sleep score')}`, { value: 8 });
+    await call('PUT', `/api/days/2026-03-05/values/${id('Did exercise')}`, { value: false });
+    expect(await runDueReminders(db, fake.send, new Date('2026-03-05T09:00:00Z'))).toEqual({ due: 1, skippedFilled: 1, sent: 0 });
+
+    // Archived required categories no longer count.
+    await call('POST', `/api/categories/${id('Did exercise')}/archive`);
+    expect(missingRequired(db, '2026-03-04')).toEqual(['Sleep score']);
   });
 
   it('can send again today after the time is changed', async () => {

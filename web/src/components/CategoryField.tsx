@@ -41,6 +41,12 @@ export function CategoryField({ category, all, date, initial, reflection, onSave
         <Icon name={category.icon} className="field-icon" />
         <h2 id={titleId} className="field-title">
           {title}
+          {category.required && (
+            <span className="required-mark" title="Required">
+              <span aria-hidden="true">*</span>
+              <span className="visually-hidden"> (required)</span>
+            </span>
+          )}
         </h2>
         <span className={`save-status ${status}`} role="status" aria-live="polite">
           {STATUS_TEXT[status]}

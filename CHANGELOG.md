@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Required categories. Tick *Required* in a category's editor. Reminders set
+  to "Only if the day is not complete" (previously "not filled in yet") keep
+  being sent until every required category has a value for the day ("No"
+  counts), and every reminder lists the ones still missing ("Still to fill in:
+  …") on all devices with notifications on. The day page marks required
+  fields with a red * and shows which are still missing. With no required
+  categories, the old rule applies (nothing recorded yet).
 - Better phone layout. Phones are detected and always get one column with the
   menu at the bottom, enlarged to about the width of a regular phone screen
   (at least 110%), also when they report a wide screen ("desktop site" mode,

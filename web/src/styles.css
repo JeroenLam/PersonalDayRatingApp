@@ -242,6 +242,39 @@ textarea {
   }
 }
 
+/* ---------- Required categories ---------- */
+.required-mark {
+  margin-left: 3px;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.required-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--danger-soft);
+  color: var(--text);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.required-status .icon {
+  color: var(--danger);
+}
+
+.required-status.complete {
+  background: var(--primary-soft);
+}
+
+.required-status.complete .icon {
+  color: var(--yes);
+}
+
 /* ---------- Device display settings (lib/display.ts) ---------- */
 /* The size setting scales the whole app; 1 unless chosen or on a phone. */
 :root {

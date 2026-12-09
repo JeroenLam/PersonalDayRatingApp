@@ -7,6 +7,28 @@ import { deviceLabel, urlBase64ToUint8Array } from '../src/lib/push';
 import { daysFor, frequencyOf, toggleDay } from '../src/lib/reminders';
 import { RemindersSection } from '../src/pages/settings/RemindersSection';
 
+const categories = vi.hoisted(() => ({ active: [] as { name: string; required: boolean }[] }));
+vi.mock('../src/state/categories', () => ({ useCategories: () => categories }));
+
+describe('required categories note', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('names the required categories, or explains the rule without any', async () => {
+    vi.spyOn(api, 'notifications').mockResolvedValue({ publicKey: 'x', timeZone: 'UTC', devices: [], reminders: [] });
+    categories.active = [
+      { name: 'Mood', required: true },
+      { name: 'Notes', required: false },
+      { name: 'Sleep', required: true },
+    ];
+    const { unmount } = render(<RemindersSection />);
+    expect(await screen.findByTestId('required-note')).toHaveTextContent('required categories have a value: Mood, Sleep');
+    unmount();
+    categories.active = [];
+    render(<RemindersSection />);
+    expect(await screen.findByTestId('required-note')).toHaveTextContent('No categories are required');
+  });
+});
+
 describe('reminder helpers', () => {
   it('maps days to frequency presets and back', () => {
     expect(frequencyOf([0, 1, 2, 3, 4, 5, 6])).toBe('daily');
@@ -82,7 +104,7 @@ describe('RemindersSection', () => {
     await userEvent.tab();
     expect(api.updateReminder).toHaveBeenCalledWith(1, { time: '07:45' });
 
-    await userEvent.click(within(card).getByLabelText('Only if the day is not filled in yet'));
+    await userEvent.click(within(card).getByLabelText('Only if the day is not complete'));
     expect(api.updateReminder).toHaveBeenLastCalledWith(1, { onlyIfNotFilled: false });
     await userEvent.click(within(card).getByLabelText('On'));
     expect(api.updateReminder).toHaveBeenLastCalledWith(1, { enabled: false });

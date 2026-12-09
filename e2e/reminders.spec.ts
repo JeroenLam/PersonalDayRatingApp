@@ -11,7 +11,7 @@ test('configures daily reminders in settings', async ({ page, request }) => {
   await expect(section.getByRole('listitem', { name: 'Reminder at 20:00' })).toBeVisible();
   // The card's name follows its time, so match any reminder (there is one).
   const card = section.getByRole('listitem', { name: /^Reminder at / });
-  await expect(card.getByLabel('Only if the day is not filled in yet')).toBeChecked();
+  await expect(card.getByLabel('Only if the day is not complete')).toBeChecked();
 
   await card.getByLabel('Time').fill('07:30');
   await card.getByLabel('Time').blur();

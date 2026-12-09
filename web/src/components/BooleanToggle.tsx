@@ -33,7 +33,7 @@ export function BooleanToggle({ category, date, initial, onSaved }: BooleanToggl
         type="button"
         className="toggle-button"
         aria-label={`${category.name}: ${STATE_TEXT(v)}`}
-        title={`${category.name}: ${STATE_TEXT(v)} (tap to change)`}
+        title={`${category.name}${category.required ? ' (required)' : ''}: ${STATE_TEXT(v)} (tap to change)`}
         onClick={() => change(nextBooleanState(v))}
       >
         <Icon name={category.icon} />
@@ -45,6 +45,7 @@ export function BooleanToggle({ category, date, initial, onSaved }: BooleanToggl
       </button>
       <span className="toggle-label" aria-hidden="true">
         {category.name}
+        {category.required && <span className="required-mark">*</span>}
       </span>
       {status === 'error' && (
         <button type="button" className="link-button toggle-retry" onClick={retry} title={error ?? undefined}>

@@ -131,7 +131,37 @@ export function isDue(reminder: Reminder, lastSentDate: string | null, at: Local
   return late >= 0 && late < LATE_WINDOW_MINUTES;
 }
 
-const dayIsFilled = (db: Db, date: string) => !!db.prepare('SELECT 1 FROM day WHERE date = ?').get(date);
+const dayHasValues = (db: Db, date: string) => !!db.prepare('SELECT 1 FROM day WHERE date = ?').get(date);
+
+/** Names of the active required categories without a value on `date`, in display order. */
+export function missingRequired(db: Db, date: string): string[] {
+  const rows = db
+    .prepare(
+      `SELECT c.name FROM category c
+       LEFT JOIN entry_value v ON v.category_id = c.id AND v.date = ?
+       LEFT JOIN category_group g ON g.id = c.group_id
+       WHERE c.required = 1 AND c.archived_at IS NULL AND v.category_id IS NULL
+       ORDER BY COALESCE(g.sort_order, c.sort_order), g.id IS NOT NULL, c.sort_order, c.id`,
+    )
+    .all(date) as { name: string }[];
+  return rows.map((r) => r.name);
+}
+
+const hasRequired = (db: Db) => !!db.prepare('SELECT 1 FROM category WHERE required = 1 AND archived_at IS NULL').get();
+
+/**
+ * Whether a day still needs filling in: a required category has no value, or,
+ * when no category is required, nothing has been recorded at all.
+ */
+export function dayIsComplete(db: Db, date: string): boolean {
+  return hasRequired(db) ? missingRequired(db, date).length === 0 : dayHasValues(db, date);
+}
+
+/** Reminder text, followed by the required categories still missing. */
+export function reminderBody(message: string | null, missing: string[]): string {
+  const base = message ?? DEFAULT_REMINDER_MESSAGE;
+  return missing.length === 0 ? base : `${base}\nStill to fill in: ${missing.join(', ')}`;
+}
 
 export interface ReminderRun {
   due: number;
@@ -157,14 +187,15 @@ export async function runDueReminders(
     if (!isDue(reminder, row.last_sent_date, at)) continue;
     run.due++;
     db.prepare('UPDATE reminder SET last_sent_date = ? WHERE id = ?').run(at.date, row.id);
-    if (reminder.onlyIfNotFilled && dayIsFilled(db, at.date)) {
+    if (reminder.onlyIfNotFilled && dayIsComplete(db, at.date)) {
       run.skippedFilled++;
       continue;
     }
+    const body = reminderBody(reminder.message, missingRequired(db, at.date));
     const result = await sendToAllDevices(
       db,
       send,
-      { title: 'Day Rater Diary', body: reminder.message ?? DEFAULT_REMINDER_MESSAGE, url: '/', tag: `reminder-${at.date}` },
+      { title: 'Day Rater Diary', body, url: '/', tag: `reminder-${at.date}` },
       onError,
     );
     run.sent += result.sent;

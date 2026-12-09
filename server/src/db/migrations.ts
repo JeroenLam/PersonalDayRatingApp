@@ -142,4 +142,9 @@ export const migrations: Migration[] = [
       for (const c of cats.filter((c) => c.group_id !== null)) setCat.run(pos++, c.id);
     },
   },
+  {
+    version: 6,
+    name: 'required categories',
+    sql: `ALTER TABLE category ADD COLUMN required INTEGER NOT NULL DEFAULT 0 CHECK (required IN (0, 1));`,
+  },
 ];

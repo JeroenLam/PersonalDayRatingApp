@@ -1,34 +1,35 @@
-import { useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router-dom";
-import type { Category, CategoryGroup } from "@shared/types";
-import { fieldTitle, GROUP_NAME_MAX } from "@shared/fields";
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import type { Category, CategoryGroup } from '@shared/types';
+import { fieldTitle, GROUP_NAME_MAX } from '@shared/fields';
 import {
   groupMembers,
   moved,
   orderKey,
   topLevelItems,
   type OrderItem,
-} from "@shared/layout";
-import { api } from "../../api/client";
-import { Confirm } from "../../components/Confirm";
-import { Icon } from "../../components/Icon";
-import { useCategories } from "../../state/categories";
+} from '@shared/layout';
+import { api } from '../../api/client';
+import { Confirm } from '../../components/Confirm';
+import { Icon } from '../../components/Icon';
+import { useCategories } from '../../state/categories';
 
 const KIND_TEXT = {
-  rating: "Rating",
-  boolean: "Yes / No",
-  text: "Text",
+  rating: 'Rating',
+  boolean: 'Yes / No',
+  text: 'Text',
 } as const;
 
 function describe(c: Category, all: Category[]): string {
   const parts: string[] = [KIND_TEXT[c.kind]];
-  if (c.kind === "rating") {
+  if (c.kind === 'rating') {
     parts[0] = `Rating ${c.minValue}–${c.maxValue}`;
-    if (c.ratingStyle === "slider") parts.push("slider");
+    if (c.ratingStyle === 'slider') parts.push('slider');
   }
-  if (c.kind === "text" && c.reflectsCategoryId) parts.push(fieldTitle(c, all));
-  if (c.fullWidth) parts.push("full width");
-  return parts.join(" · ");
+  if (c.kind === 'text' && c.reflectsCategoryId) parts.push(fieldTitle(c, all));
+  if (c.required) parts.push('required');
+  if (c.fullWidth) parts.push('full width');
+  return parts.join(' · ');
 }
 
 /**
@@ -40,7 +41,7 @@ function describe(c: Category, all: Category[]): string {
 export function CategoryTreeSection() {
   const { all, active, groups, reload } = useCategories();
   const archived = all.filter((c) => c.archived);
-  const [newName, setNewName] = useState("");
+  const [newName, setNewName] = useState('');
   const [editing, setEditing] = useState<{ id: number; name: string } | null>(
     null,
   );
@@ -56,7 +57,7 @@ export function CategoryTreeSection() {
       setError(null);
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      setError(err instanceof Error ? err.message : 'Something went wrong');
       return false;
     } finally {
       setBusy(false);
@@ -75,7 +76,7 @@ export function CategoryTreeSection() {
   const moveInGroup = (siblings: Category[], index: number, delta: number) =>
     reorder(
       moved(siblings, index, delta)?.map((c) => ({
-        type: "category" as const,
+        type: 'category' as const,
         id: c.id,
       })) ?? null,
     );
@@ -126,7 +127,7 @@ export function CategoryTreeSection() {
   const addGroup = async (e: FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
-    if (await run(() => api.createGroup(newName.trim()))) setNewName("");
+    if (await run(() => api.createGroup(newName.trim()))) setNewName('');
   };
 
   const rename = async (e: FormEvent) => {
@@ -182,7 +183,7 @@ export function CategoryTreeSection() {
 
       <ul className="tree card" aria-label="Categories and groups">
         {top.map((item, ti) => {
-          if (item.type === "category") {
+          if (item.type === 'category') {
             const c = item.category;
             return (
               <li key={`c${c.id}`} className="tree-branch top-category">
@@ -193,7 +194,7 @@ export function CategoryTreeSection() {
                     ti,
                     top.length,
                     (d) => moveTop(ti, d),
-                    "the list",
+                    'the list',
                   ),
                 )}
               </li>
@@ -238,9 +239,9 @@ export function CategoryTreeSection() {
                     <div className="category-name">
                       <span>{g.name}</span>
                       <small>
-                        Group · {groupCount(g)}{" "}
-                        {groupCount(g) === 1 ? "category" : "categories"}
-                        {g.fullWidth ? " · full width" : ""}
+                        Group · {groupCount(g)}{' '}
+                        {groupCount(g) === 1 ? 'category' : 'categories'}
+                        {g.fullWidth ? ' · full width' : ''}
                       </small>
                     </div>
                     <div className="reorder">
@@ -268,8 +269,8 @@ export function CategoryTreeSection() {
                         aria-pressed={g.fullWidth}
                         title={
                           g.fullWidth
-                            ? "Full width (tap for half width)"
-                            : "Half width (tap for full width)"
+                            ? 'Full width (tap for half width)'
+                            : 'Half width (tap for full width)'
                         }
                         disabled={busy}
                         onClick={() =>
@@ -281,8 +282,8 @@ export function CategoryTreeSection() {
                         <Icon
                           name={
                             g.fullWidth
-                              ? "mdi-arrow-collapse-horizontal"
-                              : "mdi-arrow-expand-horizontal"
+                              ? 'mdi-arrow-collapse-horizontal'
+                              : 'mdi-arrow-expand-horizontal'
                           }
                         />
                       </button>
@@ -291,7 +292,7 @@ export function CategoryTreeSection() {
                         ti,
                         top.length,
                         (d) => moveTop(ti, d),
-                        "the list",
+                        'the list',
                       )}
                       <button
                         type="button"
@@ -351,7 +352,7 @@ export function CategoryTreeSection() {
           busy={busy}
           message={
             <p>
-              Delete the group “{deleting.name}”? Its {groupCount(deleting)}{" "}
+              Delete the group “{deleting.name}”? Its {groupCount(deleting)}{' '}
               categories stay where the group was, without a group; no recorded
               values are lost.
             </p>
