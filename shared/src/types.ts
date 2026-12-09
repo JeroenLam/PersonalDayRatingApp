@@ -1,11 +1,24 @@
 /** Types shared by the API server and the web client. */
 
-export const CATEGORY_KINDS = ['rating', 'boolean', 'text'] as const;
+export const CATEGORY_KINDS = ['rating', 'boolean', 'text', 'tags'] as const;
 export type CategoryKind = (typeof CATEGORY_KINDS)[number];
 
 /** How a rating is entered: a row of number buttons or a slider. */
 export const RATING_STYLES = ['buttons', 'slider'] as const;
 export type RatingStyle = (typeof RATING_STYLES)[number];
+
+/** One choice of a `tags` category, e.g. "gym" in Activities. */
+export interface TagOption {
+  id: number;
+  name: string;
+  /** Optional MDI icon name. */
+  icon: string | null;
+  /** Optional colour, one of `TAG_COLORS` (shared/colors.ts). */
+  color: string | null;
+  sortOrder: number;
+  /** Archived options are hidden from the day page but keep their stored values. */
+  archived: boolean;
+}
 
 export interface Category {
   id: number;
@@ -29,6 +42,8 @@ export interface Category {
   fullWidth: boolean;
   /** Must be filled in every day: reminders say which required ones are missing. */
   required: boolean;
+  /** Tags only: the options to choose from, archived ones included, in display order. Other kinds: empty. */
+  options: TagOption[];
   sortOrder: number;
   archived: boolean;
   createdAt: string;
@@ -46,8 +61,11 @@ export interface CategoryGroup {
   updatedAt: string;
 }
 
-/** A recorded value. `null` means "not recorded". */
-export type EntryValue = number | boolean | string | null;
+/**
+ * A recorded value. `null` means "not recorded". Tags are an array of option
+ * ids, sorted ascending and never empty when stored.
+ */
+export type EntryValue = number | boolean | string | number[] | null;
 export type RecordedValue = Exclude<EntryValue, null>;
 
 export interface Reflection {
@@ -137,10 +155,14 @@ export interface ApiError {
   message: string;
 }
 
-/** The JSON export file (`GET /api/export.json`). Meant for a future import. */
+/**
+ * The JSON export file (`GET /api/export.json`). Meant for a future import.
+ * Format 2 added tag list categories: `categories[].options` and tag values
+ * as arrays of option ids. Format 1 files are format 2 files without tags.
+ */
 export interface ExportFile {
   format: 'day-rater-diary';
-  formatVersion: 1;
+  formatVersion: 2;
   exportedAt: string;
   settings: { trackingStartDate: string | null };
   groups: CategoryGroup[];

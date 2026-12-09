@@ -12,6 +12,7 @@ import type {
   PushResult,
   Reminder,
   SettingsResponse,
+  TagOption,
   StatsResponse,
   SummaryResponse,
   ValuesResponse,
@@ -83,6 +84,8 @@ export const api = {
     request<{ category: Category; outOfRangeCount: number }>('PATCH', `/api/categories/${id}`, input),
   categoryUsage: (id: number, range?: { min: number; max: number }) =>
     request<CategoryUsage>('GET', `/api/categories/${id}/usage${qs({ min: range?.min, max: range?.max })}`),
+  addTagOption: (categoryId: number, name: string) =>
+    request<TagOption>('POST', `/api/categories/${categoryId}/options`, { name }),
   archiveCategory: (id: number) => request<Category>('POST', `/api/categories/${id}/archive`),
   restoreCategory: (id: number) => request<Category>('POST', `/api/categories/${id}/restore`),
   deleteCategory: (id: number, confirm = false) =>

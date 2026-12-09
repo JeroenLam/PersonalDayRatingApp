@@ -51,7 +51,7 @@ describe('JSON export', () => {
     expect(res.statusCode).toBe(200);
     expect(res.headers['content-disposition']).toMatch(/^attachment; filename="diary-export-\d{4}-\d{2}-\d{2}\.json"$/);
     const file = res.json();
-    expect(file).toMatchObject({ format: 'day-rater-diary', formatVersion: 1, settings: { trackingStartDate: '2026-01-15' } });
+    expect(file).toMatchObject({ format: 'day-rater-diary', formatVersion: 2, settings: { trackingStartDate: '2026-01-15' } });
     expect(file.groups.map((g: { name: string }) => g.name)).toEqual(['Health']);
     expect(file.categories).toHaveLength(4);
     expect(file.categories.find((c: { id: number }) => c.id === ids.archived).archived).toBe(true);
@@ -60,6 +60,30 @@ describe('JSON export', () => {
       { date: '2026-02-01', values: { [ids.rating]: 8, [ids.bool]: false, [ids.archived]: true } },
     ]);
     expect(res.body).not.toMatch(/scrypt|password|token/i);
+  });
+});
+
+describe('tags in the exports', () => {
+  it('lists option names in the CSV and option ids plus options in the JSON', async () => {
+    const created = await t.call('POST', '/api/categories', {
+      name: 'Activities',
+      icon: 'mdi-run',
+      kind: 'tags',
+      options: [{ name: 'Gym' }, { name: 'Friends', color: 'blue' }, { name: 'Gaming' }],
+    });
+    const [gym, friends] = created.body.options as { id: number }[];
+    await t.call('PUT', `/api/days/2026-02-01/values/${created.body.id}`, { value: [friends!.id, gym!.id] });
+
+    const csv = await t.app.inject({ method: 'GET', url: '/api/export.csv', headers: await cookieHeader() });
+    const rows = parseCsv(csv.body.slice(1));
+    expect(rows[0]).toContain('Activities');
+    const col = rows[0]!.indexOf('Activities');
+    expect(rows.map((r) => r[col])).toEqual(['Activities', '', 'Gym; Friends']);
+
+    const json = (await t.app.inject({ method: 'GET', url: '/api/export.json', headers: await cookieHeader() })).json();
+    const category = json.categories.find((c: { id: number }) => c.id === created.body.id);
+    expect(category.options.map((o: { name: string }) => o.name)).toEqual(['Gym', 'Friends', 'Gaming']);
+    expect(json.days[1].values[created.body.id]).toEqual([gym!.id, friends!.id]);
   });
 });
 

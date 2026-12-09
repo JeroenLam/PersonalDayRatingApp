@@ -5,7 +5,7 @@ import type { RecordedValue, SummaryResponse } from '@shared/types';
 import { api } from '../api/client';
 import { Icon } from '../components/Icon';
 import { MonthCalendar } from '../components/MonthCalendar';
-import type { CalendarMode } from '../lib/calendar';
+import { choiceMode, choiceValue, propertyChoices } from '../lib/calendar';
 import { formatLongDate, formatMonth, formatShortDate } from '../lib/format';
 import { useToday } from '../lib/useToday';
 import { useCategories } from '../state/categories';
@@ -26,13 +26,9 @@ export function SummaryPage() {
   const [editingStart, setEditingStart] = useState(false);
   const [startInput, setStartInput] = useState('');
 
-  const selectable = active.filter((c) => c.kind !== 'text');
-  const selected = selectable.find((c) => String(c.id) === property);
-  const mode: CalendarMode = useMemo(() => {
-    if (!selected) return { type: 'filled' };
-    if (selected.kind === 'boolean') return { type: 'boolean', name: selected.name };
-    return { type: 'rating', name: selected.name, min: selected.minValue ?? 1, max: selected.maxValue ?? 10 };
-  }, [selected]);
+  const selectable = useMemo(() => propertyChoices(active), [active]);
+  const selected = selectable.find((c) => c.value === property);
+  const mode = useMemo(() => choiceMode(selected), [selected]);
 
   const loadSummary = useCallback(async () => {
     try {
@@ -55,8 +51,8 @@ export function SummaryPage() {
       try {
         let map: Map<string, RecordedValue>;
         if (selected) {
-          const res = await api.values(selected.id, from, to);
-          map = new Map(res.points.map((p) => [p.date, p.value]));
+          const res = await api.values(selected.category.id, from, to);
+          map = new Map(res.points.map((p) => [p.date, choiceValue(selected, p.value)]));
         } else {
           const res = await api.history({ from, to, limit: 31 });
           map = new Map(res.days.map((d) => [d.date, true]));
@@ -245,13 +241,28 @@ export function SummaryPage() {
         </div>
         <label className="property-select">
           <span>Highlight</span>
-          <select className="input" value={selected ? String(selected.id) : 'filled'} onChange={(e) => update({ property: e.target.value })}>
+          <select className="input" value={selected ? selected.value : 'filled'} onChange={(e) => update({ property: e.target.value })}>
             <option value="filled">Filled in</option>
-            {selectable.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
+            {active.map((c) => {
+              const choices = selectable.filter((p) => p.category.id === c.id);
+              if (choices.length === 0) return null;
+              if (c.kind !== 'tags') {
+                return (
+                  <option key={c.id} value={choices[0]!.value}>
+                    {choices[0]!.label}
+                  </option>
+                );
+              }
+              return (
+                <optgroup key={c.id} label={c.name}>
+                  {choices.map((p) => (
+                    <option key={p.value} value={p.value}>
+                      {p.label}
+                    </option>
+                  ))}
+                </optgroup>
+              );
+            })}
           </select>
         </label>
         <MonthCalendar month={month} today={today} trackingStart={calendarStart} mode={mode} values={values} />

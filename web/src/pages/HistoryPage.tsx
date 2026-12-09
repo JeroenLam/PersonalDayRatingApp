@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ratingColor } from '@shared/colors';
+import { ratingColor, tagColor } from '@shared/colors';
 import { isValidDate } from '@shared/dates';
 import type { Category, DaySummary } from '@shared/types';
 import { fieldTitle } from '@shared/fields';
@@ -137,6 +137,7 @@ function HistoryDay({ day, active, all }: { day: DaySummary; active: Category[];
   // Yes/no properties are "no" unless marked yes: list only the yes ones.
   const booleans = recorded.filter((c) => c.kind === 'boolean' && day.values[c.id] === true);
   const texts = recorded.filter((c) => c.kind === 'text');
+  const tagLists = recorded.filter((c) => c.kind === 'tags');
   return (
     <article className="card history-day">
       <header className="history-day-header">
@@ -177,6 +178,30 @@ function HistoryDay({ day, active, all }: { day: DaySummary; active: Category[];
           })}
         </ul>
       )}
+      {tagLists.map((c) => {
+        const chosen = new Set(day.values[c.id] as number[]);
+        return (
+          <div key={c.id} className="history-tags">
+            <h3>
+              <Icon name={c.icon} /> {c.name}
+            </h3>
+            <ul className="chips" aria-label={c.name}>
+              {c.options
+                .filter((o) => chosen.has(o.id))
+                .map((o) => {
+                  const color = tagColor(o.color);
+                  return (
+                    <li key={o.id} className="chip tag-chip-static">
+                      {color && <span className="tag-dot" style={{ background: color }} aria-hidden="true" />}
+                      {o.icon && <Icon name={o.icon} />}
+                      {o.name}
+                    </li>
+                  );
+                })}
+            </ul>
+          </div>
+        );
+      })}
       {texts.map((c) => (
         <div key={c.id} className="history-text">
           <h3>

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { categoryCreateSchema, categoryUpdateSchema } from '@shared/validation';
+import { categoryCreateSchema, categoryUpdateSchema, tagOptionCreateSchema } from '@shared/validation';
 import type { Db } from '../db/database';
 import {
   archiveCategory,
@@ -12,6 +12,8 @@ import {
   restoreCategory,
   updateCategory,
 } from '../services/categories';
+import { badRequest, conflict } from '../errors';
+import { addOption } from '../services/tags';
 import { boolQuery, idParam, optionalInt } from './params';
 
 export function categoryRoutes(app: FastifyInstance, db: Db): void {
@@ -50,6 +52,14 @@ export function categoryRoutes(app: FastifyInstance, db: Db): void {
     const id = idParam.parse((req.params as { id: string }).id);
     const { confirm } = z.object({ confirm: boolQuery }).parse(req.query);
     return deleteCategory(db, id, confirm);
+  });
+
+  // Add one option to a tag list category, e.g. from the day page.
+  app.post('/api/categories/:id/options', async (req, reply) => {
+    const category = getCategory(db, idParam.parse((req.params as { id: string }).id));
+    if (category.kind !== 'tags') throw badRequest('Only tag list categories have options');
+    if (category.archived) throw conflict('category_archived', 'This category is archived');
+    return reply.code(201).send(addOption(db, category.id, tagOptionCreateSchema.parse(req.body)));
   });
 
 }

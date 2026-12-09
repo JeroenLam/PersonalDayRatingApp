@@ -18,6 +18,7 @@ const KIND_TEXT = {
   rating: 'Rating',
   boolean: 'Yes / No',
   text: 'Text',
+  tags: 'Tag list',
 } as const;
 
 function describe(c: Category, all: Category[]): string {
@@ -27,6 +28,10 @@ function describe(c: Category, all: Category[]): string {
     if (c.ratingStyle === 'slider') parts.push('slider');
   }
   if (c.kind === 'text' && c.reflectsCategoryId) parts.push(fieldTitle(c, all));
+  if (c.kind === 'tags') {
+    const count = c.options.filter((o) => !o.archived).length;
+    parts.push(`${count} ${count === 1 ? 'tag' : 'tags'}`);
+  }
   if (c.required && c.kind !== 'boolean') parts.push('required');
   if (c.fullWidth) parts.push('full width');
   return parts.join(' · ');

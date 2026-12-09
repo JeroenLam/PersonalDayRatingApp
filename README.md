@@ -2,7 +2,8 @@
 
 A self-hosted, single-user daily diary that runs in Docker and installs as a PWA
 on your phone. Track daily ratings (day score, sleep score), yes/no properties
-(was sick, worked from home) and free text (goals for tomorrow, reflection),
+(was sick, worked from home), tag lists (emotions, activities: pick several
+per day) and free text (goals for tomorrow, reflection),
 each with its own Material Design icon. All data stays in a SQLite file on your
 own server.
 
@@ -194,6 +195,15 @@ in the editor, with a slider that shows the numbers of its scale. An empty
 slider reads *Not set*; slide or tap it to record a value. Ranges of more than
 11 values always use a slider.
 
+**Tag lists** (type *Tag list*) hold several choices per day, e.g. *Emotions*
+(happy, anxious, tired) or *Activities* (gym, friends, gaming). Add the tags in
+the category's editor, where each can be renamed, moved, given a colour or an
+icon, and archived; on the day page, tap chips to choose them and use *New tag*
+to add one on the spot. Archived tags disappear from the day page but stay in
+your history. History shows the chosen tags, the summary calendar can
+highlight one tag like a yes/no property, and the CSV export lists them as
+`Gym; Friends`.
+
 ## Reminders (notifications)
 
 Settings → Reminders sets daily notifications:
@@ -265,7 +275,7 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed.
 ## Export and backup
 
 **Export.** Settings → Your data has *Export CSV* (one row per day, one column
-per category, booleans as `yes`/`no`) and *Export JSON* (categories, groups,
+per category, booleans as `yes`/`no`, tag lists as `Gym; Friends`) and *Export JSON* (categories, groups,
 settings and all values, for a future import). Exports never contain the
 password.
 

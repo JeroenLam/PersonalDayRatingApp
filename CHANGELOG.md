@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Tag lists: a new category type for picking several tags per day, e.g.
+  *Emotions* (happy, anxious, tired …) or *Activities* (gym, friends, gaming
+  …). Choose *Tag list* when adding a category and add its tags in the editor;
+  tags can be renamed, reordered, given a colour or icon, and archived later
+  without losing what you recorded. On the day page, tap the chips to choose
+  tags, or *New tag* to add one on the spot. Tag lists work inside groups, at
+  half or full width, and can be required (at least one tag). History shows
+  the chosen tags, the summary calendar can highlight by one tag, the CSV
+  export lists them separated by `; `, and the JSON export (now format
+  version 2) includes the tags of each category.
 - Yes/no properties are "no" unless you mark them yes. A tap marks yes, the
   next tap sets it back to no (no more separate "not recorded" state or red
   "no" look). On any day with something recorded, an untouched property counts

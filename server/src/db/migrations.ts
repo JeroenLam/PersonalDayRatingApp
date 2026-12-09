@@ -147,4 +147,70 @@ export const migrations: Migration[] = [
     name: 'required categories',
     sql: `ALTER TABLE category ADD COLUMN required INTEGER NOT NULL DEFAULT 0 CHECK (required IN (0, 1));`,
   },
+  {
+    version: 7,
+    name: 'tag list categories',
+    sql: '',
+    // SQLite cannot ALTER a CHECK constraint. Rebuilding the category table
+    // would need foreign keys switched off, which is impossible inside the
+    // migration's transaction (dropping the old table would cascade into
+    // entry_value). Widening the kind constraint does not change how rows are
+    // stored, so the table's SQL is edited in place, as the SQLite docs
+    // describe for changing CHECK constraints (sqlite.org/lang_altertable.html,
+    // section 7). Only the kind list is touched; other columns, added by any
+    // migration, stay as they are.
+    run: (db) => {
+      const { sql } = db.prepare(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'category'`).get() as {
+        sql: string;
+      };
+      const kindCheck = /CHECK\s*\(\s*kind\s+IN\s*\(([^)]*)\)\s*\)/i;
+      const match = kindCheck.exec(sql);
+      if (!match) throw new Error('Migration 7: kind constraint of the category table not found');
+      if (!match[1]!.includes("'tags'")) {
+        const widened = sql.replace(kindCheck, `CHECK (kind IN (${match[1]!.trim()}, 'tags'))`);
+        const { schema_version: version } = db.prepare('PRAGMA schema_version').get() as { schema_version: number };
+        const edit = () => {
+          db.exec('PRAGMA writable_schema = ON');
+          try {
+            db.prepare(`UPDATE sqlite_master SET sql = ? WHERE type = 'table' AND name = 'category'`).run(widened);
+          } finally {
+            db.exec('PRAGMA writable_schema = OFF');
+          }
+        };
+        // Newer Node versions may open databases in defensive mode, which forbids this edit.
+        const defensive = db as unknown as { enableDefensive?: (on: boolean) => void };
+        try {
+          edit();
+        } catch (err) {
+          if (!defensive.enableDefensive) throw err;
+          defensive.enableDefensive(false);
+          try {
+            edit();
+          } finally {
+            defensive.enableDefensive(true);
+          }
+        }
+        // Make every connection reload the schema.
+        db.exec(`PRAGMA schema_version = ${version + 1}`);
+        const check = db.prepare('PRAGMA integrity_check').get() as { integrity_check: string };
+        if (check.integrity_check !== 'ok') throw new Error(`Migration 7: ${check.integrity_check}`);
+      }
+      db.exec(`
+        CREATE TABLE tag_option (
+          id          INTEGER PRIMARY KEY,
+          category_id INTEGER NOT NULL REFERENCES category(id) ON DELETE CASCADE,
+          name        TEXT NOT NULL,
+          icon        TEXT,
+          color       TEXT,
+          sort_order  INTEGER NOT NULL,
+          archived_at TEXT,
+          created_at  TEXT NOT NULL,
+          updated_at  TEXT NOT NULL
+        );
+        CREATE INDEX tag_option_category ON tag_option (category_id, sort_order);
+        -- Tags of one day: a JSON array of tag_option ids, sorted ascending.
+        ALTER TABLE entry_value ADD COLUMN tags_value TEXT;
+      `);
+    },
+  },
 ];

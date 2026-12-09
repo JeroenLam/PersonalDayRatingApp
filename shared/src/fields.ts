@@ -15,6 +15,9 @@ export const PASSWORD_MIN = 8;
 export const DEFAULT_PASSWORD = 'changeme';
 export const ICON_RE = /^mdi-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const GROUP_NAME_MAX = 40;
+export const TAG_NAME_MAX = 40;
+/** Most options a tag list category can have, archived ones included. */
+export const TAG_OPTIONS_MAX = 100;
 
 /** Header shown above a category's field. Reflecting text categories read "Reflection <title>". */
 export function fieldTitle(category: Category, all: readonly Category[]): string {

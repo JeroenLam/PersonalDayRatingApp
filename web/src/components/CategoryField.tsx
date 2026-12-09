@@ -1,9 +1,12 @@
 import { useId } from 'react';
 import type { Category, EntryValue, Reflection } from '@shared/types';
 import { fieldTitle } from '@shared/fields';
+import { api } from '../api/client';
 import { formatShortDate } from '../lib/format';
+import { useOptionalCategories } from '../state/categories';
 import { Icon } from './Icon';
 import { RatingInput, TextInput } from './inputs';
+import { TagInput } from './TagInput';
 import { useFieldSaver, type SaveStatus } from './useFieldSaver';
 
 interface CategoryFieldProps {
@@ -25,11 +28,12 @@ const STATUS_TEXT: Record<SaveStatus, string> = {
   error: 'Not saved',
 };
 
-/** A rating or text input for a day, with its icon, title and save status. Yes/no properties use BooleanToggle. */
+/** A rating, text or tag list input for a day, with its icon, title and save status. Yes/no properties use BooleanToggle. */
 export function CategoryField({ category, all, date, initial, reflection, onSaved, plain }: CategoryFieldProps) {
   const titleId = useId();
   const { value, status, error, change, flush, retry } = useFieldSaver(date, category.id, initial, onSaved);
   const title = fieldTitle(category, all);
+  const reloadCategories = useOptionalCategories()?.reload;
   const source = category.reflectsCategoryId ? all.find((c) => c.id === category.reflectsCategoryId) : undefined;
 
   return (
@@ -83,6 +87,21 @@ export function CategoryField({ category, all, date, initial, reflection, onSave
           placeholder={category.placeholder}
           onChange={(v) => change(v, true)}
           onBlur={flush}
+        />
+      )}
+
+      {category.kind === 'tags' && (
+        <TagInput
+          labelledBy={titleId}
+          name={category.name}
+          options={category.options}
+          value={Array.isArray(value) ? value : []}
+          onChange={(v) => change(v)}
+          onAdd={async (name) => {
+            const option = await api.addTagOption(category.id, name);
+            void reloadCategories?.();
+            return option;
+          }}
         />
       )}
 
