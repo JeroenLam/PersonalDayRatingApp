@@ -27,13 +27,14 @@ on a tablet or desktop.
 - Icons for every category from the Material Design Icons (MDI) set.
 - History view for browsing and editing past days.
 - Summary page: which days are filled in, and a month calendar highlighting days by a chosen property.
-- Export of all data as JSON and CSV.
+- Export of all data as JSON and CSV, and import (restore) of the JSON export.
+- Automatic, scheduled backups of the database.
 - Local storage only (SQLite file in a Docker volume).
 - Single-user access control with a password supplied through an environment variable.
 
 ### Out of scope (v1)
 - Multiple users, accounts, sharing or multi-device sync conflict handling.
-- Import of exported data. Not requested; export only.
+- Import from other apps (CSV, Daylio). Only the app's own JSON export can be imported.
 - Cloud services, third-party analytics, external fonts or CDNs.
 - Push notifications and reminders. **[ASSUMPTION]**
 - Offline use. The server is always reachable, so offline data handling is not needed.
@@ -169,9 +170,13 @@ The single user (the owner of the host) uses the app:
 | ID | Requirement |
 |----|-------------|
 | FR-D1 | All data is stored in one SQLite database file inside a Docker volume. |
-| FR-D2 | The app exports all categories and entries as a single JSON file, versioned, that can be used for a future import. |
+| FR-D2 | The app exports all categories and entries as a single JSON file, versioned, that can be imported again (FR-D5). |
 | FR-D3 | The app exports daily entries as a CSV file: one row per date, one column per active or archived category. Boolean columns use `yes` or `no` (no unless marked yes). |
 | FR-D4 | Database schema changes are applied through versioned migrations on start-up. |
+| FR-D5 | Settings → Import and backups imports a JSON export. The file is validated first (format, version, consistent ids, names, links and values) and a preview shows the number of categories (archived ones), groups, days and values, the date range, and what a merge would add. Nothing changes until the user confirms. |
+| FR-D6 | Import has two modes. *Replace everything* (with a warning and a confirmation) replaces all categories, groups, days and the tracking start date with the file's, keeping ids, order, groups, kinds, ranges, rating style, width, required, archived state and text links, so export → import → export gives the same data; password, sessions, reminders and devices stay, and a backup is made first. *Merge* matches groups by name and categories by name and kind, adds the missing ones (renamed "Name (imported)" when an active category of another kind has the name) and adds values for empty fields; where a recorded value differs, the user chooses to keep the existing value or take the imported one. An import runs in one transaction: nothing changes if it fails. |
+| FR-D7 | Exports of format version 1 made by older app versions (without groups, rating style, width or required) are converted with the defaults, and the preview says so. Files that are not an export, or have an unknown or newer format version, are rejected with a message saying why. |
+| FR-D8 | The app backs up the database automatically with SQLite's `VACUUM INTO` into `<data>/backups/diary-<UTC date and time>.db`: daily by default, weekly or off (setting), keeping the newest N backups (setting, default 14; backups made with `npm run backup` count too). Settings shows the last backup time, a *Back up now* button and the backups for download. |
 
 ### Reminders
 
@@ -206,7 +211,7 @@ The single user (the owner of the host) uses the app:
 | NFR-5 | **Accessibility:** WCAG 2.1 AA contrast, all controls keyboard and screen-reader accessible. Colour in the summary calendar is never the only signal: the date number and a legend are always shown. |
 | NFR-6 | **Browser support:** current versions of Chrome, Edge, Firefox, Safari (desktop and iOS). |
 | NFR-7 | **Maintainability:** typed code (TypeScript), automated unit tests for the API and data layer, end-to-end tests for the core flows. |
-| NFR-8 | **Backups:** the database is a single file, so a consistent copy can be taken with SQLite's online backup, documented in the README. |
+| NFR-8 | **Backups:** the database is a single file, so a consistent copy can be taken with SQLite's online backup. The app makes one automatically (FR-D8); restoring is documented in the README. |
 | NFR-9 | **Transport security:** the app is served over HTTPS to every device other than the host itself, because PWA install requires a secure context. HTTPS is terminated by the user's reverse proxy; the app container serves HTTP on the internal network only. |
 
 ## 6. Constraints and decisions

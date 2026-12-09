@@ -326,12 +326,12 @@ docker compose pull && docker compose up -d
 Database migrations run automatically on start. Make a backup first (below).
 See [CHANGELOG.md](CHANGELOG.md) for what changed.
 
-## Export and backup
+## Export, import and backup
 
 **Export.** Settings → Your data has *Export CSV* (one row per day, one column
 per category, booleans as `yes`/`no`) and *Export JSON* (categories, groups,
-settings and all values, for a future import). Exports never contain the
-password.
+settings and all values, which can be imported again). Exports never contain
+the password.
 
 **Printable report.** Settings → Your data → *Printable report* (also linked
 at the bottom of Trends) shows a chosen period on one page, for example to
@@ -342,8 +342,30 @@ opens the browser's print dialog; choose "Save as PDF" to get a file. The
 printed version shows only the report, black on white, on A4 or Letter. It
 lists your data only, without interpretation.
 
-**Backup.** All data lives in `/data/diary.db` inside the `diary-data` volume.
-Make a consistent copy while the app keeps running:
+**Import (restore from a JSON export).** Settings → Import and backups →
+choose the JSON file. The app checks it and shows what it contains (categories,
+groups, days, date range) before anything changes. Then choose:
+
+- *Merge: add what is missing*: categories and groups are matched by name,
+  missing ones are added, and values are added for empty fields. When a day
+  already has a different value, choose *Keep my current values* or *Use the
+  imported values*.
+- *Replace everything*: all categories, groups and days are replaced by the
+  file's. A backup of the current database is made first. Your password,
+  reminders and devices stay.
+
+An import either completes or changes nothing. Exports from older versions are
+converted; a file from a newer version asks you to update the app first.
+
+**Automatic backups.** The app copies the database into `/data/backups`
+(inside the `diary-data` volume) every day, as `diary-<date>-<time>.db` (UTC),
+and keeps the newest 14. Settings → Import and backups shows the last backup,
+lets you choose *Daily*, *Weekly* or *Off* and how many to keep, has *Back up
+now*, and lists the backups for download. Keep a copy somewhere else too: the
+backups live on the same disk.
+
+**Backup from the command line.** All data lives in `/data/diary.db` inside
+the `diary-data` volume. Make a consistent copy while the app keeps running:
 
 ```sh
 docker compose exec diary npm run backup --silent
@@ -353,10 +375,12 @@ docker compose cp diary:/data/backups/diary-2026-12-03-21-00-00.db ./
 
 The script uses SQLite's `VACUUM INTO`, so the copy is consistent even while
 you are writing in the diary. Pass a path to choose the target
-(`npm run backup -- /data/my-backup.db`). To run it nightly, call the first
-command from cron on the host.
+(`npm run backup -- /data/my-backup.db`). Backups in `/data/backups` count
+towards the number the app keeps.
 
-**Restore.**
+**Restore a backup.** Download it in Settings (or copy it out with
+`docker compose cp diary:/data/backups/<name> ./`), then put it in place of the
+database:
 
 ```sh
 docker compose stop diary
@@ -396,5 +420,5 @@ production).
 | `web/` | React + Vite single-page app and PWA |
 | `e2e/` | Playwright end-to-end tests, including an axe accessibility scan |
 | `scripts/` | Icon generation, build-time asset compression, Docker image smoke test |
-| `server/scripts/backup.cjs` | Online database backup (`npm run backup`) |
+| `server/scripts/backup.cjs` | Online database backup (`npm run backup`); automatic backups and import are in `server/src/services/backups.ts` and `import.ts` |
 | `docs/` | Requirements, plan and API reference |

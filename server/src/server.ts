@@ -7,6 +7,7 @@ import { DEFAULT_PASSWORD } from '@shared/fields';
 import { initPassword } from './services/auth';
 import { webPushSender } from './services/push';
 import { startReminderScheduler } from './services/reminders';
+import { backupDir, startBackupScheduler } from './services/backups';
 
 const config = loadConfig();
 let db: ReturnType<typeof openDatabase>;
@@ -35,10 +36,12 @@ if (applied.length) app.log.info(`Applied migrations: ${applied.join(', ')}`);
 if (seeded) app.log.info('Seeded starter categories');
 
 const stopReminders = startReminderScheduler(db, webPushSender(db, config), app.log);
+const stopBackups = startBackupScheduler(db, backupDir(config.dataDir), app.log);
 
 const shutdown = async (signal: string) => {
   app.log.info(`Received ${signal}, shutting down`);
   stopReminders();
+  stopBackups();
   await app.close();
   db.close();
   process.exit(0);

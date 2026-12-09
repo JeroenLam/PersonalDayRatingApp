@@ -57,6 +57,17 @@
   current and longest streak. Goals can be edited, archived, restored and
   deleted. API: `/api/goals` and `GET /api/goals/progress`.
 
+- Import and automatic backups. Settings → Import and backups can restore a
+  JSON export: choose the file, check the preview (categories, groups, days and
+  date range), then *Merge* (adds missing categories, days and values; where a
+  day has a different value you choose to keep yours or take the imported one)
+  or *Replace everything* (after a warning and a confirmation; a backup is made
+  first; password and reminders stay). Nothing changes if an import fails.
+  Exports from older versions are converted, files from newer versions are
+  refused with a clear message. The app now also backs up its database every
+  day into `/data/backups` and keeps the newest 14: choose daily, weekly or off
+  and how many to keep, see when the last backup was made, *Back up now*, and
+  download any backup. See the README for restoring one.
 - Yes/no properties are "no" unless you mark them yes. A tap marks yes, the
   next tap sets it back to no (no more separate "not recorded" state or red
   "no" look). On any day with something recorded, an untouched property counts

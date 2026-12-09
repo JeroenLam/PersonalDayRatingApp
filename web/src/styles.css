@@ -2180,4 +2180,22 @@ textarea {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   gap: 12px;
+/* ---------- Import and backups ---------- */
+.import-summary,
+.backup-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 4px;
+}
+.backup-list {
+  list-style: none;
+  padding: 0;
+  gap: 0;
+}
+.backup-list a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
 }

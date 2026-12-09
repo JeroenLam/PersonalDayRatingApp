@@ -217,6 +217,64 @@ included) in display order; one row per day with a value. Ratings are numbers,
 booleans `yes` or `no` (no unless marked yes), text as written; empty means not
 recorded.
 
+## Import and backups
+
+All need a login. Types are in `shared/src/backup.ts`. Import bodies may be up
+to 64 MB.
+
+| Method and path | Body | Result |
+|-----------------|------|--------|
+| `POST /api/import/preview` | `{ file }`: the parsed export file | `ImportPreview`; changes nothing |
+| `POST /api/import` | `{ file, mode: "merge" \| "replace", onConflict?: "keep" \| "replace" }` | `ImportResult` |
+| `GET /api/backups` | | `BackupStatus` |
+| `PUT /api/backups/settings` | `{ schedule?: "daily" \| "weekly" \| "off", keep?: 1–365 }` | `BackupStatus`; deletes backups beyond `keep` |
+| `POST /api/backups` | | `{ file, status }`: makes a backup now |
+| `GET /api/backups/:name` | | The backup file (`application/vnd.sqlite3`, attachment) |
+
+The file is checked before anything changes. A 400 `validation_error` says why
+it was rejected: not a Day Rater Diary export, an unknown or newer
+`formatVersion` ("made by a newer version of the app … Update the app"), or
+inconsistent data such as `Invalid export file: day 2026-02-01 has a value for
+unknown category 9`. Format 1 files from older versions without `groups`,
+`ratingStyle`, `fullWidth` or `required` get the defaults, listed in `notes`.
+
+```json
+{
+  "formatVersion": 1, "exportedAt": "2026-12-03T21:00:00.000Z",
+  "categories": 12, "archivedCategories": 1, "groups": 2, "days": 340, "values": 2900,
+  "firstDate": "2026-01-01", "lastDate": "2026-12-03", "trackingStartDate": "2026-01-01",
+  "notes": [],
+  "merge": { "newCategories": 0, "newGroups": 0, "newDays": 4, "newValues": 30, "conflicts": 2 }
+}
+```
+
+- `mode: "replace"` deletes all categories, groups, days and values, then
+  inserts the file's with their ids, order and settings, and sets the tracking
+  start date. Password, sessions, reminders and devices are kept. A backup
+  (`diary-<time>-before-import.db`) is made first; its name is in `backup`.
+- `mode: "merge"` matches groups by name and categories by name and kind
+  (case-insensitive), adds the missing ones at the end and fills empty fields.
+  A value that differs from the recorded one is a conflict: `onConflict: "keep"`
+  (default) keeps it, `"replace"` takes the imported one. The tracking start
+  date is only set when none is set yet.
+- Either way the import runs in one transaction.
+
+```json
+{ "mode": "merge", "categories": 1, "groups": 0, "days": 4, "values": 31, "keptExisting": 2, "backup": null }
+```
+
+Backups are SQLite copies made with `VACUUM INTO` in `$DATA_DIR/backups`, named
+`diary-YYYY-MM-DD-HH-MM-SS.db` (UTC). The newest `keep` are kept; backups made
+with `npm run backup` are listed and count too.
+
+```json
+{
+  "schedule": "daily", "keep": 14, "lastBackupAt": "2026-12-03T21:00:00.000Z",
+  "directory": "/data/backups",
+  "backups": [{ "name": "diary-2026-12-03-21-00-00.db", "size": 98304, "createdAt": "2026-12-03T21:00:00.000Z" }]
+}
+```
+
 ## Summary and settings
 
 | Method and path | Body / query | Result |
