@@ -211,6 +211,30 @@ are ignored, not counted as zero; `average` is rounded to two decimals and is
 }
 ```
 
+## Printable report
+
+`GET /api/print-report?from=YYYY-MM-DD&to=YYYY-MM-DD` returns everything the
+printable report shows for the period (inclusive; at most 3660 days, else
+`400`). It answers with `Cache-Control: no-store`. `categories` lists the
+active categories; `recordedDays` counts days with any value. A yes/no
+property is no unless marked yes, so `noDays` is `recordedDays - yesDays`.
+Rating `average` is rounded to two decimals and, like `lowest` and `highest`,
+`null` without values. Types: `shared/src/printReport.ts`.
+
+```json
+{
+  "from": "2026-03-01", "to": "2026-03-07", "periodDays": 7, "recordedDays": 4,
+  "categories": [
+    { "categoryId": 1, "name": "Mood", "icon": "mdi-star", "kind": "rating",
+      "minValue": 1, "maxValue": 5, "count": 3, "average": 3.67, "lowest": 2, "highest": 5,
+      "points": [{ "date": "2026-03-01", "value": 2 }] },
+    { "categoryId": 2, "name": "Sick", "icon": "mdi-bed", "kind": "boolean", "yesDays": 1, "noDays": 3 },
+    { "categoryId": 3, "name": "Notes", "icon": "mdi-note", "kind": "text",
+      "entries": [{ "date": "2026-03-04", "text": "Long walk" }] }
+  ]
+}
+```
+
 ## Reminders and notifications
 
 Reminders are sent by the server as Web Push messages (VAPID). The key pair is

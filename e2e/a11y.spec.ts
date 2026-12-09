@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './fixtures';
 
-const VIEWS = ['/', '/history', '/summary', '/trends', '/settings', '/settings/categories/new'];
+const VIEWS = ['/', '/history', '/summary', '/trends', '/settings', '/settings/categories/new', '/print?text=1'];
 
 async function audit(page: import('@playwright/test').Page, label: string) {
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();

@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Printable report. Settings → Your data → *Printable report* (or the link at
+  the bottom of Trends) builds a clean report of a period you choose (30 days,
+  3 months, 1 year or custom dates) to share with a doctor or therapist. Tick
+  the categories to include; it shows per rating the average, lowest and
+  highest value with a chart, and per yes/no property the yes and no days.
+  Text entries are left out unless you tick *Include text entries* (per text
+  category). *Print / save as PDF* opens the browser's print dialog: the
+  printout has no menus or buttons, is black on white also in dark mode and
+  fits A4 and Letter. It shows only your data, no interpretation. API:
+  `GET /api/print-report`.
+
 - Yes/no properties are "no" unless you mark them yes. A tap marks yes, the
   next tap sets it back to no (no more separate "not recorded" state or red
   "no" look). On any day with something recorded, an untouched property counts

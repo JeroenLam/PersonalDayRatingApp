@@ -120,6 +120,16 @@ The single user (the owner of the host) uses the app:
 | FR-S8 | The calendar can move between months. Days before the tracking start date and future days are shown without highlight. |
 | FR-S9 | Tapping a day opens its editor. |
 
+### Printable report
+
+| ID | Requirement |
+|----|-------------|
+| FR-R1 | A report page (Settings → Your data, or Trends → *Printable report*) shows a chosen period (30 days, 3 months, 1 year or custom dates, at most about ten years) and lets the user choose which rating and yes/no categories to include. The choices are kept in the page address. |
+| FR-R2 | The report lists the period, the days with entries, per rating category the average, lowest and highest value, the number of days recorded and a line chart, and per yes/no property the yes and no days (no unless marked yes, counted over the days with entries) and the yes share. |
+| FR-R3 | Text entries are left out by default; the user can include them, per text category. They are listed per day, oldest first. |
+| FR-R4 | *Print / save as PDF* uses the browser's print dialog, so no PDF library is needed. The print layout shows only the report (no navigation or controls), black on white in either theme, fits A4 and Letter, keeps charts and table rows whole and starts the text entries on a new page. |
+| FR-R5 | The report shows only the recorded data; it contains no interpretation or advice. |
+
 ### 4.5 Access and security
 
 | ID | Requirement |

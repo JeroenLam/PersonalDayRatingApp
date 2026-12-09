@@ -135,6 +135,12 @@ export function TrendsPage() {
           </section>
         );
       })}
+
+      <p>
+        <Link className="button subtle" to="/print">
+          <Icon name="mdi-printer-outline" /> Printable report
+        </Link>
+      </p>
     </div>
   );
 }

@@ -14,6 +14,7 @@ import { groupRoutes } from './routes/groups';
 import { exportRoutes } from './routes/export';
 import { notificationRoutes } from './routes/notifications';
 import { webPushSender, type PushSender } from './services/push';
+import { printReportRoutes } from './routes/printReport';
 import { summaryRoutes } from './routes/summary';
 import { testingRoutes } from './routes/testing';
 
@@ -54,6 +55,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   dayRoutes(app, db);
   summaryRoutes(app, db);
   exportRoutes(app, db);
+  printReportRoutes(app, db);
   notificationRoutes(app, db, opts.pushSender ?? webPushSender(db, config));
   if (config.testApi) testingRoutes(app, db, config);
 

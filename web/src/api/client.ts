@@ -1,4 +1,5 @@
 import type { OrderItem } from '@shared/layout';
+import type { PrintReportResponse } from '@shared/printReport';
 import type {
   AuthStatus,
   Category,
@@ -117,6 +118,8 @@ export const api = {
   setTrackingStart: (date: string | null) =>
     request<SettingsResponse>('PUT', '/api/settings/tracking-start', { date }),
   stats: (today: string) => request<StatsResponse>('GET', `/api/stats${qs({ today })}`),
+  printReport: (from: string, to: string) =>
+    request<PrintReportResponse>('GET', `/api/print-report${qs({ from, to })}`),
 
   // Notifications
   notifications: () => request<NotificationSettings>('GET', '/api/notifications'),
