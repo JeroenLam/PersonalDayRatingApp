@@ -1,0 +1,290 @@
+/* ---------- Printable report (pages/PrintReportPage.tsx) ----------
+   Loaded with the report page only. Screen rules are scoped to
+   .print-report; print rules only apply while the report page is shown. */
+
+.print-report {
+  display: grid;
+  gap: 16px;
+}
+
+.print-report > *,
+.report-sheet > * {
+  /* Let wide tables scroll inside their wrapper instead of widening the page. */
+  min-width: 0;
+}
+
+.report-controls {
+  display: grid;
+  gap: 12px;
+}
+
+.report-controls h1,
+.report-controls p {
+  margin: 0;
+}
+
+.report-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.report-fieldset legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.report-custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.report-custom label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.report-fieldset .segmented {
+  justify-self: start;
+}
+
+.report-note {
+  margin: -4px 0 8px;
+}
+
+.report-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
+.report-sheet {
+  min-height: 200px;
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+
+.report-header h2 {
+  margin: 0 0 6px;
+  font-size: 1.4rem;
+}
+
+.report-header p {
+  margin: 2px 0;
+}
+
+.report-section h3 {
+  margin: 0 0 10px;
+  font-size: 1.15rem;
+}
+
+.report-table-wrap {
+  overflow-x: auto;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-table th,
+.report-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+}
+
+.report-table th:first-child,
+.report-table td:first-child {
+  text-align: left;
+}
+
+.report-table thead th {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.report-table tbody th {
+  font-weight: 600;
+}
+
+.report-figure {
+  margin: 16px 0 0;
+}
+
+.report-figure figcaption {
+  margin-bottom: 4px;
+}
+
+.report-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.report-chart-grid line {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.report-chart-grid text,
+.report-chart-axis {
+  fill: var(--text-muted);
+  font-size: 12px;
+}
+
+@media screen {
+  :root[data-layout='phone'] .report-chart-grid text,
+  :root[data-layout='phone'] .report-chart-axis {
+    /* The chart is drawn at a fixed width; keep its labels readable on a phone. */
+    font-size: 22px;
+  }
+}
+
+.report-chart-average {
+  stroke: var(--text);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+}
+
+.report-chart-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.report-chart-dot {
+  fill: var(--text);
+}
+
+.report-day {
+  margin-bottom: 14px;
+}
+
+.report-day h4 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.report-day dl {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.report-day dt {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.report-day dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.report-footnote {
+  margin: 0;
+}
+
+/* ---------- Print ----------
+   No page size is set, so the printer's paper (A4 or Letter) is used; widths
+   are relative so the layout fits both. */
+@page {
+  margin: 15mm 14mm;
+}
+
+@media print {
+  /* Black on white whatever the theme, at normal size. */
+  :root:has(.print-report) {
+    color-scheme: light;
+    zoom: 1;
+    --bg: #fff;
+    --surface: #fff;
+    --surface-2: #fff;
+    --text: #000;
+    --text-muted: #444;
+    --border: #999;
+    font-size: 11pt;
+  }
+
+  :root:has(.print-report) body {
+    background: #fff;
+    color: #000;
+  }
+
+  /* Only the report itself. */
+  :root:has(.print-report) .nav,
+  :root:has(.print-report) .skip-link,
+  :root:has(.print-report) .install-hint,
+  .print-report .report-controls {
+    display: none !important;
+  }
+
+  :root:has(.print-report) .main {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-report {
+    max-width: none !important;
+    display: block;
+  }
+
+  .print-report .report-sheet {
+    display: block;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .report-header {
+    margin-bottom: 8mm;
+  }
+
+  .report-section {
+    margin-bottom: 8mm;
+  }
+
+  .report-section h3,
+  .report-day h4 {
+    break-after: avoid;
+  }
+
+  .report-table thead {
+    display: table-header-group;
+  }
+
+  .report-table tr,
+  .report-figure,
+  .report-day {
+    break-inside: avoid;
+  }
+
+  .report-table-wrap {
+    overflow: visible;
+  }
+
+  /* Text entries start on a new page. */
+  .report-texts {
+    break-before: page;
+  }
+
+  .report-chart {
+    max-height: 45mm;
+  }
+}

@@ -3,6 +3,7 @@ import type { InsightsResponse } from '@shared/insights';
 import type { OrderItem } from '@shared/layout';
 import type { SearchResponse } from '@shared/search';
 import type { PeriodReportResponse, ReportPeriod, WeekdayAveragesResponse } from '@shared/reports';
+import type { PrintReportResponse } from '@shared/printReport';
 import type {
   AuthStatus,
   Category,
@@ -133,6 +134,8 @@ export const api = {
     request<PeriodReportResponse>('GET', `/api/reports/period${qs({ period, date, today })}`),
   insights: (from: string | null, to: string) =>
     request<InsightsResponse>('GET', `/api/insights${qs({ from, to })}`),
+  printReport: (from: string, to: string) =>
+    request<PrintReportResponse>('GET', `/api/print-report${qs({ from, to })}`),
 
   // Notifications
   notifications: () => request<NotificationSettings>('GET', '/api/notifications'),

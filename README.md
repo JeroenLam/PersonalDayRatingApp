@@ -314,6 +314,15 @@ per category, booleans as `yes`/`no`) and *Export JSON* (categories, groups,
 settings and all values, for a future import). Exports never contain the
 password.
 
+**Printable report.** Settings → Your data → *Printable report* (also linked
+at the bottom of Trends) shows a chosen period on one page, for example to
+share with a doctor or therapist: averages, lowest and highest values and a
+chart per rating, yes and no days per yes/no property, and, if you tick
+*Include text entries*, your text entries per day. *Print / save as PDF*
+opens the browser's print dialog; choose "Save as PDF" to get a file. The
+printed version shows only the report, black on white, on A4 or Letter. It
+lists your data only, without interpretation.
+
 **Backup.** All data lives in `/data/diary.db` inside the `diary-data` volume.
 Make a consistent copy while the app keeps running:
 

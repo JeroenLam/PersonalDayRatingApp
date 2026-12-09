@@ -11,6 +11,7 @@ const HistoryPage = page(() => import('./pages/HistoryPage'), 'HistoryPage');
 const SummaryPage = page(() => import('./pages/SummaryPage'), 'SummaryPage');
 const TrendsPage = page(() => import('./pages/TrendsPage'), 'TrendsPage');
 const ReportsPage = page(() => import('./pages/ReportsPage'), 'ReportsPage');
+const PrintReportPage = page(() => import('./pages/PrintReportPage'), 'PrintReportPage');
 const SettingsPage = page(() => import('./pages/SettingsPage'), 'SettingsPage');
 const CategoryEditorPage = page(() => import('./pages/CategoryEditorPage'), 'CategoryEditorPage');
 
@@ -25,6 +26,7 @@ export function App() {
             <Route path="summary" element={<SummaryPage />} />
             <Route path="trends" element={<TrendsPage />} />
             <Route path="reports" element={<ReportsPage />} />
+            <Route path="print" element={<PrintReportPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="settings/categories/new" element={<CategoryEditorPage />} />
             <Route path="settings/categories/:id" element={<CategoryEditorPage />} />

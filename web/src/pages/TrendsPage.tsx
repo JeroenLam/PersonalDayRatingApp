@@ -147,6 +147,11 @@ export function TrendsPage() {
       <BooleanStatsSection from={from} to={to} />
       <WeekdaySection from={from} to={to} ratings={ratings} />
       <InsightsSection />
+      <p>
+        <Link className="button subtle" to="/print">
+          <Icon name="mdi-printer-outline" /> Printable report
+        </Link>
+      </p>
     </div>
   );
 }
