@@ -46,6 +46,11 @@ export function CategoriesProvider({ children }: { children: ReactNode }) {
   return <CategoriesContext.Provider value={value}>{children}</CategoriesContext.Provider>;
 }
 
+/** The category state when inside CategoriesProvider, otherwise null (e.g. in component tests). */
+export function useOptionalCategories(): CategoriesState | null {
+  return useContext(CategoriesContext);
+}
+
 export function useCategories(): CategoriesState {
   const ctx = useContext(CategoriesContext);
   if (!ctx) throw new Error('useCategories must be used inside CategoriesProvider');

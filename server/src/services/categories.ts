@@ -1,4 +1,4 @@
-import type { Category, CategoryKind, CategoryUsage, RatingStyle } from '@shared/types';
+import type { Category, CategoryKind, CategoryUsage, RatingStyle, TagOption } from '@shared/types';
 import {
   resolveKindFields,
   type CategoryCreateInput,
@@ -7,6 +7,7 @@ import {
 import { nowIso, transaction, type Db } from '../db/database';
 import { badRequest, conflict, notFound } from '../errors';
 import { nextPosition } from './order';
+import { listOptions, optionsByCategory, saveOptions } from './tags';
 
 interface CategoryRow {
   id: number;
@@ -27,7 +28,7 @@ interface CategoryRow {
   updated_at: string;
 }
 
-function toCategory(row: CategoryRow): Category {
+function toCategory(row: CategoryRow, options: TagOption[]): Category {
   return {
     id: row.id,
     name: row.name,
@@ -41,6 +42,7 @@ function toCategory(row: CategoryRow): Category {
     ratingStyle: row.rating_style,
     fullWidth: row.full_width === 1,
     required: row.required === 1,
+    options: row.kind === 'tags' ? options : [],
     sortOrder: row.sort_order,
     archived: row.archived_at !== null,
     createdAt: row.created_at,
@@ -51,12 +53,13 @@ function toCategory(row: CategoryRow): Category {
 export function listCategories(db: Db, opts: { includeArchived?: boolean } = {}): Category[] {
   const where = opts.includeArchived ? '' : 'WHERE archived_at IS NULL';
   const rows = db.prepare(`SELECT * FROM category ${where} ORDER BY sort_order, id`).all() as unknown as CategoryRow[];
-  return rows.map(toCategory);
+  const options = optionsByCategory(db);
+  return rows.map((r) => toCategory(r, options.get(r.id) ?? []));
 }
 
 export function findCategory(db: Db, id: number): Category | null {
   const row = db.prepare('SELECT * FROM category WHERE id = ?').get(id) as CategoryRow | undefined;
-  return row ? toCategory(row) : null;
+  return row ? toCategory(row, row.kind === 'tags' ? listOptions(db, id) : []) : null;
 }
 
 export function getCategory(db: Db, id: number): Category {
@@ -84,6 +87,10 @@ function assertRatingStyle(kind: CategoryKind, style: RatingStyle | undefined): 
   if (style === 'slider' && kind !== 'rating') throw badRequest('Only rating categories can use a slider');
 }
 
+function assertOptions(kind: CategoryKind, options: unknown[] | undefined): void {
+  if (kind !== 'tags' && options && options.length > 0) throw badRequest('Only tag list categories have options');
+}
+
 function assertGroup(db: Db, groupId: number | null | undefined): void {
   if (groupId == null) return;
   if (!db.prepare('SELECT 1 FROM category_group WHERE id = ?').get(groupId)) throw badRequest('The group does not exist');
@@ -98,6 +105,7 @@ export function createCategory(db: Db, input: CategoryCreateInput): Category {
     assertReflectionTarget(db, fields.reflectsCategoryId);
     assertGroup(db, input.groupId);
     assertRatingStyle(input.kind, input.ratingStyle);
+    assertOptions(input.kind, input.options);
     const next = nextPosition(db);
     const now = nowIso();
     const result = db
@@ -123,7 +131,9 @@ export function createCategory(db: Db, input: CategoryCreateInput): Category {
         now,
         now,
       );
-    return getCategory(db, Number(result.lastInsertRowid));
+    const id = Number(result.lastInsertRowid);
+    if (input.kind === 'tags' && input.options) saveOptions(db, id, input.options);
+    return getCategory(db, id);
   });
 }
 
@@ -175,6 +185,8 @@ export function updateCategory(
     const groupId = input.groupId !== undefined ? input.groupId : current.groupId;
     if (groupId !== current.groupId) assertGroup(db, groupId);
     assertRatingStyle(current.kind, input.ratingStyle);
+    assertOptions(current.kind, input.options);
+    if (current.kind === 'tags' && input.options) saveOptions(db, id, input.options);
 
     // Moved to another group (or out of one): place it last there.
     if (groupId !== current.groupId) {

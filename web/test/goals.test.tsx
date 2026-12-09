@@ -22,6 +22,7 @@ const cat = (over: Partial<Category>): Category => ({
   required: false,
   sortOrder: 0,
   archived: false,
+  options: [],
   createdAt: '',
   updatedAt: '',
   ...over,

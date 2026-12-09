@@ -1,7 +1,8 @@
-import type { Category, CategoryKind, ExportFile, RecordedValue } from '@shared/types';
+import type { Category, ExportFile, RecordedValue } from '@shared/types';
 import { nowIso, type Db } from '../db/database';
 import { listCategories } from './categories';
 import { rowValue } from './days';
+import { listGoals } from './goals';
 import { listGroups } from './groups';
 import { getSetting, SETTING_TRACKING_START } from './settings';
 
@@ -12,13 +13,14 @@ interface Row {
   num_value: number | null;
   bool_value: number | null;
   text_value: string | null;
+  tags_value: string | null;
 }
 
 /** All days with their recorded values, oldest first. */
 function allDays(db: Db): { date: string; values: Map<number, RecordedValue> }[] {
   const rows = db
     .prepare(
-      `SELECT v.date, v.category_id, c.kind, v.num_value, v.bool_value, v.text_value
+      `SELECT v.date, v.category_id, c.kind, v.num_value, v.bool_value, v.text_value, v.tags_value
        FROM entry_value v JOIN category c ON c.id = v.category_id
        ORDER BY v.date, c.sort_order, c.id`,
     )
@@ -38,11 +40,12 @@ function allDays(db: Db): { date: string; values: Map<number, RecordedValue> }[]
 export function buildJsonExport(db: Db): ExportFile {
   return {
     format: 'day-rater-diary',
-    formatVersion: 1,
+    formatVersion: 2,
     exportedAt: nowIso(),
     settings: { trackingStartDate: getSetting(db, SETTING_TRACKING_START) },
     groups: listGroups(db),
     categories: listCategories(db, { includeArchived: true }),
+    goals: listGoals(db),
     days: allDays(db).map((d) => ({ date: d.date, values: Object.fromEntries(d.values) })),
   };
 }
@@ -52,10 +55,18 @@ export function csvField(value: string): string {
   return /[",\r\n]/.test(value) || value !== value.trim() ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
-function csvValue(value: RecordedValue | undefined, kind: CategoryKind): string {
+function csvValue(value: RecordedValue | undefined, category: Category): string {
   // Yes/no properties are "no" unless marked yes.
-  if (kind === 'boolean') return value === true ? 'yes' : 'no';
+  if (category.kind === 'boolean') return value === true ? 'yes' : 'no';
   if (value === undefined || value === null) return '';
+  // Tags: option names in the category's order, separated by "; ".
+  if (Array.isArray(value)) {
+    const chosen = new Set(value);
+    return category.options
+      .filter((o) => chosen.has(o.id))
+      .map((o) => o.name)
+      .join('; ');
+  }
   if (typeof value === 'boolean') return value ? 'yes' : 'no';
   return String(value);
 }
@@ -69,7 +80,7 @@ export function buildCsvExport(db: Db): string {
   const categories = listCategories(db, { includeArchived: true });
   const lines = [['date', ...categories.map((c) => c.name)].map(csvField).join(',')];
   for (const day of allDays(db)) {
-    lines.push([day.date, ...categories.map((c) => csvValue(day.values.get(c.id), c.kind))].map(csvField).join(','));
+    lines.push([day.date, ...categories.map((c) => csvValue(day.values.get(c.id), c))].map(csvField).join(','));
   }
   return '﻿' + lines.join('\r\n') + '\r\n';
 }

@@ -19,6 +19,7 @@ const base: Category = {
   ratingStyle: 'buttons',
   fullWidth: false,
   required: false,
+  options: [],
   sortOrder: 0,
   archived: false,
   createdAt: '',

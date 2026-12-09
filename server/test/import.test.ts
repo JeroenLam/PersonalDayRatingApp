@@ -62,7 +62,7 @@ describe('import preview', () => {
     const res = await t.call('POST', '/api/import/preview', { file });
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
-      formatVersion: 1,
+      formatVersion: 2,
       exportedAt: file.exportedAt,
       categories: 6,
       archivedCategories: 1,
@@ -84,7 +84,7 @@ describe('import preview', () => {
     const preview = (f: unknown) => t.call('POST', '/api/import/preview', { file: f });
     expect((await preview({ hello: 1 })).body.message).toMatch(/not a Day Rater Diary export/);
     expect((await preview([1, 2])).body.message).toMatch(/not a Day Rater Diary export/);
-    expect((await preview({ ...file, formatVersion: 2 })).body.message).toMatch(/newer version of the app \(format 2/);
+    expect((await preview({ ...file, formatVersion: 3 })).body.message).toMatch(/newer version of the app \(format 3/);
     expect((await preview({ ...file, formatVersion: 0 })).body.message).toMatch(/unknown format version/);
     expect((await preview({ ...file, formatVersion: undefined })).status).toBe(400);
   });
@@ -235,6 +235,77 @@ describe('import, merge mode', () => {
     expect(after.days).toHaveLength(3);
     expect(after.settings.trackingStartDate).toBe('2026-01-15');
     expect(groupId).toBeGreaterThan(0);
+  });
+});
+
+describe('tag lists and goals (format 2)', () => {
+  async function addTagsAndGoal(ctx: TestContext, options: string[]) {
+    const res = await ctx.call('POST', '/api/categories', {
+      name: 'Feelings',
+      icon: 'mdi-tag',
+      kind: 'tags',
+      options: options.map((name) => ({ name })),
+    });
+    expect(res.status).toBe(201);
+    const category = res.body as { id: number; options: { id: number; name: string }[] };
+    const optionId = (name: string) => category.options.find((o) => o.name === name)!.id;
+    return { category, optionId };
+  }
+
+  it('round-trips tag lists, their values and goals in replace mode', async () => {
+    const { category, optionId } = await addTagsAndGoal(t, ['Happy', 'Tired', 'Calm']);
+    await t.call('PUT', `/api/days/2026-02-01/values/${category.id}`, { value: [optionId('Tired'), optionId('Happy')] });
+    const goal = await t.call('POST', '/api/goals', { categoryId: ids.bool, condition: 'yes', targetCount: 2, period: 'week' });
+    expect(goal.status).toBe(201);
+    const file = await exportFile(t);
+    expect(file.goals).toHaveLength(1);
+    expect(file.categories.find((c: { id: number }) => c.id === category.id).options).toHaveLength(3);
+
+    const otherDir = mkdtempSync(path.join(tmpdir(), 'diary-import-'));
+    const other = await createTestApp({ config: { dataDir: otherDir } });
+    try {
+      expect((await other.call('POST', '/api/import', { file, mode: 'replace' })).status).toBe(200);
+      expect(withoutTime(await exportFile(other))).toEqual(withoutTime(file));
+    } finally {
+      rmSync(otherDir, { recursive: true, force: true });
+    }
+  });
+
+  it('merges tags by name, adds missing tags and goals, and skips a goal that exists', async () => {
+    const { category, optionId } = await addTagsAndGoal(t, ['Happy', 'Tired']);
+    await t.call('PUT', `/api/days/2026-02-05/values/${category.id}`, { value: [optionId('Happy')] });
+    await t.call('POST', '/api/goals', { categoryId: ids.bool, condition: 'yes', targetCount: 2, period: 'week' });
+    const file = await exportFile(t);
+
+    // The target already has "Feelings" with other ids and only one of the tags, and the same goal.
+    const otherDir = mkdtempSync(path.join(tmpdir(), 'diary-import-'));
+    const other = await createTestApp({ config: { dataDir: otherDir } });
+    try {
+      const target = await addTagsAndGoal(other, ['Calm', 'tired']);
+      const sick = (await other.call('POST', '/api/categories', { name: 'Was sick', icon: 'mdi-bed', kind: 'boolean' })).body.id;
+      await other.call('POST', '/api/goals', { categoryId: sick, condition: 'yes', targetCount: 2, period: 'week' });
+      const res = await other.call('POST', '/api/import', { file, mode: 'merge' });
+      expect(res.status).toBe(200);
+      const feelings = (await other.call('GET', '/api/categories')).body.find((c: { id: number }) => c.id === target.category.id);
+      expect(feelings.options.map((o: { name: string }) => o.name)).toEqual(['Calm', 'tired', 'Happy']);
+      const happy = feelings.options.find((o: { name: string }) => o.name === 'Happy').id;
+      const day = (await other.call('GET', '/api/days/2026-02-05')).body;
+      expect(day.values[target.category.id]).toEqual([happy]);
+      expect((await other.call('GET', '/api/goals')).body).toHaveLength(1);
+    } finally {
+      rmSync(otherDir, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects a tag value that is not one of the category\'s tags', async () => {
+    const { category, optionId } = await addTagsAndGoal(t, ['Happy']);
+    await t.call('PUT', `/api/days/2026-02-05/values/${category.id}`, { value: [optionId('Happy')] });
+    const file = await exportFile(t);
+    const day = file.days.find((d: { date: string }) => d.date === '2026-02-05');
+    day.values[category.id] = [999999];
+    const res = await t.call('POST', '/api/import/preview', { file });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/2026-02-05, "Feelings": Unknown tag/);
   });
 });
 

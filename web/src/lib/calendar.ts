@@ -1,6 +1,6 @@
 import { booleanColor, ratingColor, ratingLegend } from '@shared/colors';
 import { dateRange, firstOfMonth, lastOfMonth, weekdayMondayFirst } from '@shared/dates';
-import type { RecordedValue } from '@shared/types';
+import type { Category, RecordedValue, TagOption } from '@shared/types';
 
 /** What the calendar highlights. */
 export type CalendarMode =
@@ -94,4 +94,37 @@ export function calendarLegend(mode: CalendarMode): { color: string | null; labe
     ...ratingLegend(mode.min, mode.max).map((l) => ({ color: l.color, label: String(l.value) })),
     { color: null, label: 'Not recorded' },
   ];
+}
+
+/** Something the summary calendar can highlight: a rating, a yes/no property or one tag of a tag list. */
+export interface PropertyChoice {
+  /** The `property` URL parameter: the category id, or `<category id>:<option id>` for a tag. */
+  value: string;
+  label: string;
+  category: Category;
+  option?: TagOption;
+}
+
+/** Highlightable properties in display order. Each active tag counts as a yes/no property. */
+export function propertyChoices(categories: readonly Category[]): PropertyChoice[] {
+  return categories.flatMap((c): PropertyChoice[] => {
+    if (c.kind === 'text') return [];
+    if (c.kind !== 'tags') return [{ value: String(c.id), label: c.name, category: c }];
+    return c.options
+      .filter((o) => !o.archived)
+      .map((o) => ({ value: `${c.id}:${o.id}`, label: o.name, category: c, option: o }));
+  });
+}
+
+export function choiceMode(choice: PropertyChoice | undefined): CalendarMode {
+  if (!choice) return { type: 'filled' };
+  const { category, option } = choice;
+  if (option) return { type: 'boolean', name: `${category.name}: ${option.name}` };
+  if (category.kind === 'boolean') return { type: 'boolean', name: category.name };
+  return { type: 'rating', name: category.name, min: category.minValue ?? 1, max: category.maxValue ?? 10 };
+}
+
+/** A day's value as the calendar shows it: for a tag, whether it was chosen. */
+export function choiceValue(choice: PropertyChoice, value: RecordedValue): RecordedValue {
+  return choice.option ? Array.isArray(value) && value.includes(choice.option.id) : value;
 }

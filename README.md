@@ -2,12 +2,12 @@
 
 A self-hosted, single-user daily diary that runs in Docker and installs as a PWA
 on your phone. Track daily ratings (day score, sleep score), yes/no properties
-(was sick, worked from home) and free text (goals for tomorrow, reflection),
-each with its own Material Design icon, and set goals such as "exercise on 3
-days a week" with progress and streaks. The summary shows which days are
-missing and colours a month calendar or a whole-year "Year in Pixels" grid by
-any rating or yes/no property. All data stays in a SQLite file on your own
-server.
+(was sick, worked from home), tag lists (emotions, activities: pick several
+per day) and free text (goals for tomorrow, reflection), each with its own
+Material Design icon, and set goals such as "exercise on 3 days a week" with
+progress and streaks. The summary shows which days are missing and colours a
+month calendar or a whole-year "Year in Pixels" grid by any rating, yes/no
+property or tag. All data stays in a SQLite file on your own server.
 
 See [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md), [`docs/PLAN.md`](docs/PLAN.md) and the [API reference](docs/API.md).
 
@@ -197,6 +197,15 @@ in the editor, with a slider that shows the numbers of its scale. An empty
 slider reads *Not set*; slide or tap it to record a value. Ranges of more than
 11 values always use a slider.
 
+**Tag lists** (type *Tag list*) hold several choices per day, e.g. *Emotions*
+(happy, anxious, tired) or *Activities* (gym, friends, gaming). Add the tags in
+the category's editor, where each can be renamed, moved, given a colour or an
+icon, and archived; on the day page, tap chips to choose them and use *New tag*
+to add one on the spot. Archived tags disappear from the day page but stay in
+your history. History shows the chosen tags, the summary calendar can
+highlight one tag like a yes/no property, and the CSV export lists them as
+`Gym; Friends`.
+
 ## Search
 
 The search box at the top of History finds notes in any text category. Type
@@ -329,9 +338,9 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed.
 ## Export, import and backup
 
 **Export.** Settings → Your data has *Export CSV* (one row per day, one column
-per category, booleans as `yes`/`no`) and *Export JSON* (categories, groups,
-settings and all values, which can be imported again). Exports never contain
-the password.
+per category, booleans as `yes`/`no`, tag lists as `Gym; Friends`) and
+*Export JSON* (categories, groups, tag options, goals, settings and all values,
+which can be imported again). Exports never contain the password.
 
 **Printable report.** Settings → Your data → *Printable report* (also linked
 at the bottom of Trends) shows a chosen period on one page, for example to

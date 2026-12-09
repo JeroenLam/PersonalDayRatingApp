@@ -1,13 +1,37 @@
 import { z } from 'zod';
 import { CATEGORY_KINDS, RATING_STYLES, type Category, type CategoryKind, type EntryValue } from './types';
 import { isValidDate } from './dates';
-import { NAME_MAX, PLACEHOLDER_MAX, TEXT_MAX, RATING_DEFAULT_MIN, RATING_DEFAULT_MAX, RATING_LIMIT, PASSWORD_MIN, DEFAULT_PASSWORD, ICON_RE, REMINDER_MESSAGE_MAX, GROUP_NAME_MAX } from './fields';
+import { TAG_COLOR_NAMES } from './colors';
+import { NAME_MAX, PLACEHOLDER_MAX, TEXT_MAX, RATING_DEFAULT_MIN, RATING_DEFAULT_MAX, RATING_LIMIT, PASSWORD_MIN, DEFAULT_PASSWORD, ICON_RE, REMINDER_MESSAGE_MAX, GROUP_NAME_MAX, TAG_NAME_MAX, TAG_OPTIONS_MAX } from './fields';
 
-export { NAME_MAX, PLACEHOLDER_MAX, TEXT_MAX, RATING_DEFAULT_MIN, RATING_DEFAULT_MAX, RATING_LIMIT, PASSWORD_MIN, DEFAULT_PASSWORD, ICON_RE, REMINDER_MESSAGE_MAX, GROUP_NAME_MAX, fieldTitle } from './fields';
+export { NAME_MAX, PLACEHOLDER_MAX, TEXT_MAX, RATING_DEFAULT_MIN, RATING_DEFAULT_MAX, RATING_LIMIT, PASSWORD_MIN, DEFAULT_PASSWORD, ICON_RE, REMINDER_MESSAGE_MAX, GROUP_NAME_MAX, TAG_NAME_MAX, TAG_OPTIONS_MAX, fieldTitle } from './fields';
 
 const ratingBound = z.number().int().min(-RATING_LIMIT).max(RATING_LIMIT);
 
 export const dateSchema = z.string().refine(isValidDate, 'Expected a date as YYYY-MM-DD');
+
+// A semicolon separates tags in the CSV export, so names cannot hold one.
+const tagName = z
+  .string()
+  .trim()
+  .min(1, 'Tag name is required')
+  .max(TAG_NAME_MAX)
+  .refine((n) => !n.includes(';'), 'Tag names cannot contain ";"');
+
+/** A new tag option, e.g. added from the day page. */
+export const tagOptionCreateSchema = z.object({
+  name: tagName,
+  icon: z.string().regex(ICON_RE, 'Icon must be an MDI name like mdi-sleep').nullable().optional(),
+  color: z.enum(TAG_COLOR_NAMES).nullable().optional(),
+});
+export type TagOptionCreateInput = z.infer<typeof tagOptionCreateSchema>;
+
+/** An option in a category's option list: with `id` an existing one, without a new one. */
+export const tagOptionInputSchema = tagOptionCreateSchema.extend({
+  id: z.number().int().positive().optional(),
+  archived: z.boolean().optional(),
+});
+export type TagOptionInput = z.infer<typeof tagOptionInputSchema>;
 
 const categoryFields = {
   name: z.string().trim().min(1, 'Name is required').max(NAME_MAX),
@@ -20,6 +44,8 @@ const categoryFields = {
   ratingStyle: z.enum(RATING_STYLES).optional(),
   fullWidth: z.boolean().optional(),
   required: z.boolean().optional(),
+  /** Tags only: every option in display order. Existing options left out are deleted (only when unused). */
+  options: z.array(tagOptionInputSchema).max(TAG_OPTIONS_MAX).optional(),
 };
 
 export const categoryCreateSchema = z.object({
@@ -49,7 +75,7 @@ export const groupUpdateSchema = z
 export type GroupUpdateInput = z.infer<typeof groupUpdateSchema>;
 
 export const valueBodySchema = z.object({
-  value: z.union([z.number(), z.boolean(), z.string(), z.null()]),
+  value: z.union([z.number(), z.boolean(), z.string(), z.array(z.number()).max(TAG_OPTIONS_MAX), z.null()]),
 });
 
 export const loginSchema = z.object({ password: z.string().min(1).max(1000) });
@@ -93,10 +119,31 @@ export function resolveKindFields(
   return { ok: true, fields: { minValue: null, maxValue: null, placeholder: null, reflectsCategoryId: null } };
 }
 
-/** Returns an error message when `value` is not valid for the category, otherwise null. */
-export function validateValue(category: Pick<Category, 'kind' | 'minValue' | 'maxValue'>, value: EntryValue): string | null {
+/**
+ * Returns an error message when `value` is not valid for the category, otherwise
+ * null. Tags must be distinct option ids; when the category's `options` are
+ * given, each must be one of them.
+ */
+export function validateValue(
+  category: Pick<Category, 'kind' | 'minValue' | 'maxValue'> & { options?: readonly { id: number }[] },
+  value: EntryValue,
+): string | null {
   if (value === null) return null;
+  if (Array.isArray(value) !== (category.kind === 'tags')) {
+    return category.kind === 'tags' ? 'Value must be a list of tags' : 'Unexpected list of tags';
+  }
   switch (category.kind) {
+    case 'tags': {
+      const ids = value as number[];
+      if (!ids.every((id) => Number.isInteger(id) && id > 0)) return 'Tags must be option ids';
+      if (new Set(ids).size !== ids.length) return 'A tag can be chosen only once';
+      if (ids.length > TAG_OPTIONS_MAX) return 'Too many tags';
+      if (category.options) {
+        const known = new Set(category.options.map((o) => o.id));
+        if (!ids.every((id) => known.has(id))) return 'Unknown tag for this category';
+      }
+      return null;
+    }
     case 'rating': {
       if (typeof value !== 'number' || !Number.isInteger(value)) return 'Rating must be a whole number';
       const min = category.minValue ?? RATING_DEFAULT_MIN;

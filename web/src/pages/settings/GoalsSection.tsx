@@ -71,7 +71,7 @@ export function GoalsSection() {
     }
   };
 
-  const eligible = active.filter((c) => c.kind !== 'text');
+  const eligible = active.filter((c) => c.kind === 'boolean' || c.kind === 'rating');
   const nameOf = (id: number) => all.find((c) => c.id === id)?.name ?? 'Unknown';
   const current = goals?.filter((g) => g.active) ?? [];
   const archived = goals?.filter((g) => !g.active) ?? [];

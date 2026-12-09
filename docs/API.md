@@ -57,12 +57,20 @@ A category:
   "kind": "rating", "minValue": 1, "maxValue": 10,
   "placeholder": null, "reflectsCategoryId": null, "groupId": 2,
   "ratingStyle": "buttons", "fullWidth": false, "required": false,
+  "options": [],
   "sortOrder": 0, "archived": false,
   "createdAt": "2026-12-03T20:00:00.000Z", "updatedAt": "2026-12-03T20:00:00.000Z"
 }
 ```
 
-- `kind` is `rating`, `boolean` or `text` and cannot change after creation.
+- `kind` is `rating`, `boolean`, `text` or `tags` and cannot change after creation.
+- Tag lists (`tags`) have `options`, every option including archived ones, in
+  display order: `{ "id": 4, "name": "Happy", "icon": null, "color": "yellow",
+  "sortOrder": 0, "archived": false }`. `icon` is an MDI name or null; `color`
+  is null or one of `red, orange, yellow, green, teal, blue, purple, pink, grey`.
+  Option names are at most 40 characters, cannot contain `;`, and are unique
+  among the category's active options (409 `name_taken`). Other kinds always
+  have `options: []` and reject a non-empty list.
 - Ratings are whole numbers between `minValue` and `maxValue` (default 1 to 10).
 - Text categories may have `placeholder` (example text) and `reflectsCategoryId`
   (another text category; the field then shows that category's value from the
@@ -81,8 +89,9 @@ A category:
 |-----------------|--------------|--------|
 | `GET /api/categories` | `?includeArchived=true` | Categories in display order |
 | `GET /api/categories/:id` | | One category |
-| `POST /api/categories` | `{ name, icon, kind, minValue?, maxValue?, placeholder?, reflectsCategoryId?, groupId?, ratingStyle?, fullWidth?, required? }` | 201 with the category |
-| `PATCH /api/categories/:id` | Any of `name, icon, minValue, maxValue, placeholder, reflectsCategoryId, groupId, ratingStyle, fullWidth, required` | `{ category, outOfRangeCount }` |
+| `POST /api/categories` | `{ name, icon, kind, minValue?, maxValue?, placeholder?, reflectsCategoryId?, groupId?, ratingStyle?, fullWidth?, required?, options? }` | 201 with the category |
+| `PATCH /api/categories/:id` | Any of `name, icon, minValue, maxValue, placeholder, reflectsCategoryId, groupId, ratingStyle, fullWidth, required, options` | `{ category, outOfRangeCount }` |
+| `POST /api/categories/:id/options` | `{ name, icon?, color? }` | 201 with the new option, added last. Tag lists only; the name of an archived option restores that option |
 | `GET /api/categories/:id/usage` | `?min=&max=` to preview a new range | `{ valueCount, outOfRangeCount }` |
 | `POST /api/categories/:id/archive` | | The category |
 | `POST /api/categories/:id/restore` | | The category (409 `name_taken` if an active one has its name) |
@@ -90,6 +99,13 @@ A category:
 
 Narrowing a rating range never deletes values; values outside the new range are
 kept and counted in `outOfRangeCount`.
+
+`options` in `POST`/`PATCH` is the whole option list in display order:
+`[{ id?, name, icon?, color?, archived? }]`. Entries with an `id` update that
+option (name, icon, colour, archived, position); entries without one add an
+option. Existing options left out are deleted, which is refused with 409
+`option_in_use` when a day has chosen them: archive them instead. Stored values
+refer to option ids, so renaming, reordering and archiving never change them.
 
 ## Groups
 
@@ -162,10 +178,16 @@ past.
 - `values` in a day is keyed by category id and contains every active category;
   `null` means not recorded. A boolean is "no" unless `true`: `null` and `false`
   both mean no. The app sends `true` or `null`.
+- A tag list value is an array of distinct option ids of that category, stored
+  and returned sorted, e.g. `[4, 7]`. An empty array is stored as `null` (not
+  recorded). Archived options stay allowed on a day that already has them but
+  cannot be newly chosen (400).
 - `reflections` is keyed by the id of each reflecting category:
   `{ date: <previous day>, value: <text or null> }`.
 - `PUT` with `value: null` (or empty text) clears the value. Writing to an archived
   category returns 409 `category_archived`.
+- `GET /api/values` for a boolean or a tag list reports every day with any
+  value: `false` or `[]` when the category has none that day.
 - `GET /api/days` lists days that have at least one value for an active category,
   newest first. Pass `nextBefore` as `before` to fetch the next page.
 
@@ -199,23 +221,29 @@ never include the password hash or sessions.
 ```json
 {
   "format": "day-rater-diary",
-  "formatVersion": 1,
+  "formatVersion": 2,
   "exportedAt": "2026-12-03T21:00:00.000Z",
   "settings": { "trackingStartDate": "2026-01-15" },
   "groups": [{ "id": 1, "name": "Health", "sortOrder": 0, ... }],
   "categories": [{ "id": 1, "name": "Day score", "kind": "rating", "archived": false, ... }],
+  "goals": [{ "id": 1, "categoryId": 3, "condition": "yes", "threshold": null, "targetCount": 3, "period": "week", "active": true, ... }],
   "days": [{ "date": "2026-02-01", "values": { "1": 8, "3": false, "9": "Walk" } }]
 }
 ```
 
 `days` lists only days with at least one value, oldest first; `values` is keyed
-by category id and leaves out categories without a value.
+by category id and leaves out categories without a value. Tag list values are
+arrays of option ids; the options are in `categories[].options`.
+
+Format version 2 added tag lists (`categories[].options` and array values)
+and `goals`. A version 1 file is a version 2 file without tag lists and goals.
 
 `GET /api/export.csv`: UTF-8 with a byte order mark, CRLF line ends, RFC 4180
 quoting. The header is `date` followed by every category name (archived ones
 included) in display order; one row per day with a value. Ratings are numbers,
-booleans `yes` or `no` (no unless marked yes), text as written; empty means not
-recorded.
+booleans `yes` or `no` (no unless marked yes), text as written, tag lists as the
+chosen option names in option order separated by `; ` (e.g. `Gym; Friends`);
+empty means not recorded.
 
 ## Import and backups
 
@@ -237,10 +265,17 @@ it was rejected: not a Day Rater Diary export, an unknown or newer
 inconsistent data such as `Invalid export file: day 2026-02-01 has a value for
 unknown category 9`. Format 1 files from older versions without `groups`,
 `ratingStyle`, `fullWidth` or `required` get the defaults, listed in `notes`.
+Tag values must be ids of that category's options in the file, and goals must
+fit their category (as `POST /api/goals` checks).
+
+*Replace* keeps the file's ids, also of tag options and goals. *Merge* matches
+tag options by name within a matched category (missing ones are added at the
+end) and maps the day values to them; a goal is added unless the category
+already has one with the same condition, threshold, target and period.
 
 ```json
 {
-  "formatVersion": 1, "exportedAt": "2026-12-03T21:00:00.000Z",
+  "formatVersion": 2, "exportedAt": "2026-12-03T21:00:00.000Z",
   "categories": 12, "archivedCategories": 1, "groups": 2, "days": 340, "values": 2900,
   "firstDate": "2026-01-01", "lastDate": "2026-12-03", "trackingStartDate": "2026-01-01",
   "notes": [],

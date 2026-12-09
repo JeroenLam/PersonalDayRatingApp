@@ -69,10 +69,11 @@ The single user (the owner of the host) uses the app:
 | ID | Requirement |
 |----|-------------|
 | FR-C1 | A category has: name (required, unique among active categories), MDI icon name (required), kind, sort order, archived flag. |
-| FR-C2 | Kind is one of `rating`, `boolean`, `text`. |
+| FR-C2 | Kind is one of `rating`, `boolean`, `text`, `tags`. |
 | FR-C3 | A `rating` category has a minimum and a maximum whole number. Default 1 to 10 with integer steps. Min and max are configurable per category. It is entered with a row of buttons (default) or a slider showing the numbers of its scale, chosen per category; ranges of more than 11 values always use a slider. An empty slider reads "Not set". |
 | FR-C4 | A `boolean` category is "no" unless the user marks it yes. On a day with any recorded value, a yes/no property without a value counts as no; a day with nothing recorded stays "not recorded". (Older data may hold an explicit "no", which means the same.) |
 | FR-C5 | A `text` category holds multi-line text and has: a header title (the category name), example text shown as the placeholder inside the empty field, and optionally a link to another text category (see FR-C12). **[ASSUMPTION]** no length limit beyond 10,000 characters. |
+| FR-C14 | A `tags` category (tag list, e.g. *Emotions* or *Activities*) has an ordered list of options to choose from. Each option has a name (unique among the category's active options, at most 40 characters, no `;`) and an optional MDI icon and colour (one of a fixed palette). Options can be added, renamed, reordered and archived in the category editor without changing stored values. Archived options are hidden on the day page, except on days that already have them, and stay in history and exports. An option chosen on any day cannot be removed, only archived; unused options can be removed. |
 | FR-C6 | The user can create, rename, change icon, reorder (drag or up/down), archive, restore and delete categories. |
 | FR-C7 | Archiving hides a category from daily entry, history and summary, but keeps its stored values. Restoring brings it back unchanged. |
 | FR-C8 | Deleting a category that has stored values requires explicit confirmation and removes those values. |
@@ -95,13 +96,14 @@ The single user (the owner of the host) uses the app:
 | FR-E7 | Free-text fields support multi-line input and keep line breaks. |
 | FR-E9 | Yes/no properties are shown compactly as round icon buttons with the name underneath, several per row. They show "no" (plain outline) until tapped; a tap marks yes (filled green, check badge) and the next tap sets it back to no. |
 | FR-E10 | The day editor shows groups and ungrouped categories in one order set by the user in Settings (groups can sit between ungrouped categories). Each group is a collapsible card (with a "+" to add a category to that group); ungrouped yes/no properties next to each other share one compact card. Collapsed groups are remembered per device and show a summary such as "2 yes · 1 of 2 filled". On wide screens the editor has two columns: each category and each group is half or full width (set per category and per group; text fields default to full width, everything else to half). A full-width group lays its own categories out in two columns the same way. |
+| FR-E11 | A tag list is shown as chips that toggle on and off (several per day); a *New tag* chip adds an option inline and chooses it. The chosen set is stored as a set of option ids; choosing none is "not recorded". A required tag list is missing until at least one tag is chosen. Tag lists work in groups and with half or full width like other fields. |
 | FR-E8 | For a reflecting text category (FR-C12), the field shows the linked category's value for the previous day as read-only text above the input, labelled with that date. If nothing was recorded, it shows "Nothing recorded for <date>". |
 
 ### 4.3 History
 
 | ID | Requirement |
 |----|-------------|
-| FR-H1 | History lists days in reverse chronological order with each day's values. |
+| FR-H1 | History lists days in reverse chronological order with each day's values. Tag lists show the chosen tags as chips. |
 | FR-H2 | The user can open any day from History and edit it (same editor as Today). |
 | FR-H3 | History can be filtered by date range and by category. |
 | FR-H4 | Rating categories can be plotted over time (line chart with a date range). Stage 8. |
@@ -126,7 +128,7 @@ The single user (the owner of the host) uses the app:
 | FR-S2 | A day is **filled in** when at least one value of any kind is recorded for it. Not every category needs a value every day. |
 | FR-S3 | The tracking start date is a setting, defaulting to the date of the first recorded value. Days before it are not counted as missing. Today and future days are not counted as missing. |
 | FR-S4 | The summary lists the missing days (count and dates), each linking to that day's editor. |
-| FR-S5 | A month calendar shows each day of the selected month. The user selects one property (a rating or boolean category) to highlight by. Text categories cannot be selected. |
+| FR-S5 | A month calendar shows each day of the selected month. The user selects one property (a rating or boolean category, or one tag of a tag list) to highlight by. Text categories cannot be selected. A tag is highlighted like a boolean: yes when chosen, no on any other recorded day. |
 | FR-S6 | For a **boolean** property: a green circle behind the date number for yes, a red circle for no (any recorded day where it is not yes), and no circle for days with nothing recorded. |
 | FR-S7 | For a **rating** property: the date is coloured on a scale from red (minimum) to green (maximum), one distinct colour per integer step. Days not recorded have no colour. A legend shows the scale. |
 | FR-S8 | The calendar can move between months. Days before the tracking start date and future days are shown without highlight. |
@@ -170,12 +172,12 @@ The single user (the owner of the host) uses the app:
 | ID | Requirement |
 |----|-------------|
 | FR-D1 | All data is stored in one SQLite database file inside a Docker volume. |
-| FR-D2 | The app exports all categories and entries as a single JSON file, versioned, that can be imported again (FR-D5). |
-| FR-D3 | The app exports daily entries as a CSV file: one row per date, one column per active or archived category. Boolean columns use `yes` or `no` (no unless marked yes). |
+| FR-D2 | The app exports all categories (with tag list options), goals and entries as a single JSON file, versioned, that can be imported again (FR-D5). Format version 2 added tag lists and goals. |
+| FR-D3 | The app exports daily entries as a CSV file: one row per date, one column per active or archived category. Boolean columns use `yes` or `no` (no unless marked yes). Tag list columns hold the chosen option names in option order, separated by `; `. |
 | FR-D4 | Database schema changes are applied through versioned migrations on start-up. |
 | FR-D5 | Settings → Import and backups imports a JSON export. The file is validated first (format, version, consistent ids, names, links and values) and a preview shows the number of categories (archived ones), groups, days and values, the date range, and what a merge would add. Nothing changes until the user confirms. |
-| FR-D6 | Import has two modes. *Replace everything* (with a warning and a confirmation) replaces all categories, groups, days and the tracking start date with the file's, keeping ids, order, groups, kinds, ranges, rating style, width, required, archived state and text links, so export → import → export gives the same data; password, sessions, reminders and devices stay, and a backup is made first. *Merge* matches groups by name and categories by name and kind, adds the missing ones (renamed "Name (imported)" when an active category of another kind has the name) and adds values for empty fields; where a recorded value differs, the user chooses to keep the existing value or take the imported one. An import runs in one transaction: nothing changes if it fails. |
-| FR-D7 | Exports of format version 1 made by older app versions (without groups, rating style, width or required) are converted with the defaults, and the preview says so. Files that are not an export, or have an unknown or newer format version, are rejected with a message saying why. |
+| FR-D6 | Import has two modes. *Replace everything* (with a warning and a confirmation) replaces all categories, groups, tag options, goals, days and the tracking start date with the file's, keeping ids, order, groups, kinds, ranges, rating style, width, required, archived state and text links, so export → import → export gives the same data; password, sessions, reminders and devices stay, and a backup is made first. *Merge* matches groups by name and categories by name and kind, adds the missing ones (renamed "Name (imported)" when an active category of another kind has the name) and adds values for empty fields; where a recorded value differs, the user chooses to keep the existing value or take the imported one. An import runs in one transaction: nothing changes if it fails. |
+| FR-D7 | The app reads format versions 1 and 2 (2 adds tag lists and goals; in a merge, tags are matched by name and a goal is added unless the same one exists). Exports of format version 1 made by older app versions (without groups, rating style, width or required) are converted with the defaults, and the preview says so. Files that are not an export, or have an unknown or newer format version, are rejected with a message saying why. |
 | FR-D8 | The app backs up the database automatically with SQLite's `VACUUM INTO` into `<data>/backups/diary-<UTC date and time>.db`: daily by default, weekly or off (setting), keeping the newest N backups (setting, default 14; backups made with `npm run backup` count too). Settings shows the last backup time, a *Back up now* button and the backups for download. |
 
 ### Reminders
@@ -183,7 +185,7 @@ The single user (the owner of the host) uses the app:
 | ID | Requirement |
 |----|-------------|
 | FR-N1 | The user can set any number of daily reminders, each with a time (HH:MM) and a frequency: every day, weekdays, weekend, or chosen weekdays. |
-| FR-N2 | A reminder can be limited to days that are not complete, can carry its own message, and can be switched off without deleting it. A day is complete when every required rating and text category has a value; yes/no properties cannot be missing (FR-C4), so they are not required. With no required categories, a day is complete when anything is recorded. |
+| FR-N2 | A reminder can be limited to days that are not complete, can carry its own message, and can be switched off without deleting it. A day is complete when every required rating, text and tag list category has a value (a tag list: at least one tag); yes/no properties cannot be missing (FR-C4), so they are not required. With no required categories, a day is complete when anything is recorded. |
 | FR-N6 | Categories can be marked **required**. While required categories have no value for today, reminders sent to every registered device name them ("Still to fill in: …"), and the day editor marks required fields and lists the missing ones. Archived categories never count. |
 | FR-N3 | Reminders arrive as push notifications on every device the user turned them on for, also when the app is closed. Tapping one opens the app. |
 | FR-N4 | Reminder times follow the user's time zone. Each reminder is sent at most once a day; one missed during a restart is sent up to 15 minutes late. |
@@ -243,7 +245,7 @@ category(
   id                    INTEGER PRIMARY KEY,
   name                  TEXT NOT NULL,
   icon                  TEXT NOT NULL,      -- e.g. 'mdi-sleep'
-  kind                  TEXT NOT NULL CHECK (kind IN ('rating','boolean','text')),
+  kind                  TEXT NOT NULL CHECK (kind IN ('rating','boolean','text','tags')),
   min_value             INTEGER,            -- rating only, default 1
   max_value             INTEGER,            -- rating only, default 10
   placeholder           TEXT,               -- text only: example text in empty field
@@ -273,6 +275,7 @@ entry_value(
   num_value     INTEGER,                    -- rating
   bool_value    INTEGER,                    -- boolean: 0 or 1; no row = not recorded
   text_value    TEXT,                       -- text
+  tags_value    TEXT,                       -- tags: JSON array of tag_option ids, sorted
   updated_at    TEXT NOT NULL,
   PRIMARY KEY (date, category_id)
 )
@@ -287,6 +290,11 @@ goal(
   active       INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 )  -- FR-G1
+tag_option(                                 -- FR-C14
+  id INTEGER PRIMARY KEY, category_id INTEGER NOT NULL REFERENCES category(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, icon TEXT, color TEXT, sort_order INTEGER NOT NULL,
+  archived_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+)
 
 settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)
   -- keys: timezone, tracking_start_date, password_hash, password_source ('env' | 'app')

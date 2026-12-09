@@ -28,7 +28,10 @@ export function getPrintReport(db: Db, from: string, to: string): PrintReportRes
      WHERE category_id = ? AND date >= ? AND date <= ? AND text_value IS NOT NULL ORDER BY date`,
   );
 
-  const categories = listCategories(db).map((c): PrintReportCategory => {
+  // Tag lists are not part of the report (yet).
+  const categories = listCategories(db)
+    .filter((c) => c.kind !== 'tags')
+    .map((c): PrintReportCategory => {
     const base = { categoryId: c.id, name: c.name, icon: c.icon };
     if (c.kind === 'rating') {
       const points = (ratingRows.all(c.id, from, to) as { date: string; value: number }[]).map((r) => ({

@@ -89,7 +89,7 @@ export function resolveGoal(
   if (targetCount > PERIOD_MAX_TARGET[input.period]) {
     return { ok: false, message: `A ${input.period} has at most ${PERIOD_MAX_TARGET[input.period]} days` };
   }
-  if (category.kind === 'text') return { ok: false, message: 'Goals are for yes/no properties and ratings' };
+  if (category.kind === 'text' || category.kind === 'tags') return { ok: false, message: 'Goals are for yes/no properties and ratings' };
   if (category.kind === 'boolean') {
     if (input.condition !== 'yes') return { ok: false, message: 'A yes/no goal counts the days marked yes' };
     return { ok: true, goal: { condition: 'yes', threshold: null, targetCount, period: input.period } };

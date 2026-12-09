@@ -6,6 +6,7 @@ import { api } from '../api/client';
 import { Confirm } from '../components/Confirm';
 import { Icon } from '../components/Icon';
 import { MAX_BUTTON_STEPS } from '../components/inputs';
+import { draftsError, draftsFrom, draftsToInput, TagOptionsEditor, type OptionDraft } from '../components/TagOptionsEditor';
 import { useCategories } from '../state/categories';
 
 const IconPicker = lazy(() => import('../components/IconPicker'));
@@ -14,6 +15,7 @@ const KIND_LABELS: Record<CategoryKind, { label: string; hint: string; icon: str
   rating: { label: 'Rating', hint: 'A score in whole numbers, e.g. 1 to 10', icon: 'mdi-numeric' },
   boolean: { label: 'Yes / No', hint: 'Something that did or did not happen', icon: 'mdi-toggle-switch-outline' },
   text: { label: 'Text', hint: 'Free text, e.g. goals or a reflection', icon: 'mdi-text' },
+  tags: { label: 'Tag list', hint: 'Pick several tags per day, e.g. emotions or activities', icon: 'mdi-tag-multiple-outline' },
 };
 
 interface FormState {
@@ -29,6 +31,8 @@ interface FormState {
   /** null: the default for the kind (text full width, the rest half). */
   fullWidth: boolean | null;
   required: boolean;
+  /** Tags only. */
+  options: OptionDraft[];
 }
 
 function initialForm(c?: Category, defaults: { kind?: string | null; group?: string | null } = {}): FormState {
@@ -45,6 +49,7 @@ function initialForm(c?: Category, defaults: { kind?: string | null; group?: str
     ratingStyle: c?.ratingStyle ?? 'buttons',
     fullWidth: c ? c.fullWidth : null,
     required: c?.required ?? false,
+    options: draftsFrom(c?.options ?? []),
   };
 }
 
@@ -111,6 +116,7 @@ export function CategoryEditorPage() {
           reflectsCategoryId: form.reflectsCategoryId ? Number(form.reflectsCategoryId) : null,
         }
       : {}),
+    ...(form.kind === 'tags' ? { options: draftsToInput(form.options) } : {}),
   });
 
   const run = async (action: () => Promise<void>) => {
@@ -149,6 +155,11 @@ export function CategoryEditorPage() {
     e.preventDefault();
     if (form.kind === 'rating' && !(Number.isInteger(min) && Number.isInteger(max) && min < max)) {
       setError('Minimum must be a whole number lower than the maximum');
+      return;
+    }
+    const optionsError = form.kind === 'tags' ? draftsError(form.options) : null;
+    if (optionsError) {
+      setError(optionsError);
       return;
     }
     void save();
@@ -314,6 +325,13 @@ export function CategoryEditorPage() {
               </small>
             </div>
           </>
+        )}
+
+        {form.kind === 'tags' && (
+          <fieldset className="form-row">
+            <legend>Tags</legend>
+            <TagOptionsEditor options={form.options} onChange={(options) => set('options', options)} />
+          </fieldset>
         )}
 
         <div className="form-row">

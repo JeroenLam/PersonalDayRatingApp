@@ -20,6 +20,7 @@ const cat = (id: number, kind: Category['kind'], groupId: number | null = null):
   ratingStyle: 'buttons',
   fullWidth: false,
   required: false,
+  options: [],
   sortOrder: id,
   archived: false,
   createdAt: '',

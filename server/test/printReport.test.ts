@@ -27,6 +27,15 @@ const byId = (body: { categories: { categoryId: number }[] }, id: number) =>
   body.categories.find((c) => c.categoryId === id) as any;
 
 describe('GET /api/print-report', () => {
+  it('leaves tag lists out', async () => {
+    const tags = (await t.call('POST', '/api/categories', { name: 'Feelings', icon: 'mdi-tag', kind: 'tags', options: [{ name: 'Happy' }] }))
+      .body as { id: number; options: { id: number }[] };
+    await put('2026-03-01', tags.id, [tags.options[0]!.id]);
+    const body = await report('2026-03-01', '2026-03-07');
+    expect(byId(body, tags.id)).toBeUndefined();
+    expect(byId(body, mood)).toBeDefined();
+  });
+
   it('lists active categories with rating statistics, yes/no counts and text entries', async () => {
     await put('2026-03-01', mood, 2);
     await put('2026-03-03', mood, 5);
