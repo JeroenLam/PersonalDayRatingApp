@@ -181,28 +181,42 @@ describe('runDueReminders', () => {
     await call('POST', '/api/reminders', { time: '09:00', onlyIfNotFilled: true });
     const categories = (await call('GET', '/api/categories')).body as { id: number; name: string }[];
     const id = (name: string) => categories.find((c) => c.name === name)!.id;
-    for (const name of ['Day score', 'Sleep score', 'Did exercise']) {
+    // A required yes/no property is "no" unless marked yes, so it is never missing.
+    for (const name of ['Day score', 'Sleep score', 'Goals for tomorrow', 'Did exercise']) {
       await call('PATCH', `/api/categories/${id(name)}`, { required: true });
     }
 
     // Something recorded, but not every required category: still sent, to every device.
     await call('PUT', `/api/days/2026-03-04/values/${id('Day score')}`, { value: 7 });
-    await call('PUT', `/api/days/2026-03-04/values/${id('Was sick')}`, { value: false });
-    expect(missingRequired(db, '2026-03-04')).toEqual(['Sleep score', 'Did exercise']);
+    expect(missingRequired(db, '2026-03-04')).toEqual(['Sleep score', 'Goals for tomorrow']);
     expect(await runDueReminders(db, fake.send, new Date('2026-03-04T09:00:00Z'))).toEqual({ due: 1, skippedFilled: 0, sent: 2 });
     expect(fake.sent[0]!.payload.body).toBe(
-      'How was your day? Take a minute to fill in your diary.\nStill to fill in: Sleep score, Did exercise',
+      'How was your day? Take a minute to fill in your diary.\nStill to fill in: Sleep score, Goals for tomorrow',
     );
 
-    // "No" counts as filled in. All required filled: skipped.
+    // All required ratings and text filled: skipped.
     await call('PUT', `/api/days/2026-03-05/values/${id('Day score')}`, { value: 6 });
     await call('PUT', `/api/days/2026-03-05/values/${id('Sleep score')}`, { value: 8 });
-    await call('PUT', `/api/days/2026-03-05/values/${id('Did exercise')}`, { value: false });
+    await call('PUT', `/api/days/2026-03-05/values/${id('Goals for tomorrow')}`, { value: 'Walk' });
     expect(await runDueReminders(db, fake.send, new Date('2026-03-05T09:00:00Z'))).toEqual({ due: 1, skippedFilled: 1, sent: 0 });
 
     // Archived required categories no longer count.
-    await call('POST', `/api/categories/${id('Did exercise')}/archive`);
+    await call('POST', `/api/categories/${id('Goals for tomorrow')}/archive`);
     expect(missingRequired(db, '2026-03-04')).toEqual(['Sleep score']);
+  });
+
+  it('treats only required yes/no properties as "complete when anything is recorded"', async () => {
+    const fake = fakeSender();
+    const { call, db } = await createTestApp({ pushSender: fake.send, seed: true });
+    setTimeZone(db, 'UTC');
+    await call('POST', '/api/notifications/devices', device(1));
+    await call('POST', '/api/reminders', { time: '09:00', onlyIfNotFilled: true });
+    const categories = (await call('GET', '/api/categories')).body as { id: number; name: string }[];
+    const exercise = categories.find((c) => c.name === 'Did exercise')!.id;
+    await call('PATCH', `/api/categories/${exercise}`, { required: true });
+    // No required rating or text: the old rule applies (nothing recorded yet → send).
+    expect((await runDueReminders(db, fake.send, new Date('2026-03-04T09:00:00Z'))).sent).toBe(1);
+    expect(fake.sent[0]!.payload.body).not.toContain('Still to fill in');
   });
 
   it('can send again today after the time is changed', async () => {

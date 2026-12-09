@@ -157,7 +157,7 @@ test('manages groups and adds a category to a group from the day page', async ({
   await page.getByRole('button', { name: 'Create' }).click();
   await page.goto('/');
   const sleep = page.getByRole('region', { name: 'Sleep', exact: true });
-  await expect(sleep.getByRole('button', { name: 'Slept late: not recorded' })).toBeVisible();
+  await expect(sleep.getByRole('button', { name: 'Slept late: no' })).toBeVisible();
   await sleep.getByRole('link', { name: 'Add to Sleep' }).click();
   await expect(page.getByLabel('Group', { exact: true })).toHaveValue(String(await groupId(page, 'Sleep')));
 

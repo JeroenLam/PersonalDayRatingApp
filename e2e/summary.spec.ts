@@ -21,7 +21,7 @@ test('lists missing days and removes them once filled in', async ({ page, reques
 
   await missing.getByRole('link').first().click();
   await expect(page).toHaveURL(new RegExp(`/day/${day(-1)}$`));
-  await setToggle(page, 'Was sick', 'no'); // any value fills the day
+  await setToggle(page, 'Was sick', 'yes'); // any value fills the day
   await waitForSaves(page);
 
   await page.goto('/summary');

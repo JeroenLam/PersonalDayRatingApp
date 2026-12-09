@@ -17,7 +17,7 @@ const errorText = (err: unknown) => (err instanceof Error ? err.message : 'Somet
 /** Which categories make a day complete, for "only if the day is not complete". */
 function RequiredNote() {
   const { active } = useCategories();
-  const required = active.filter((c) => c.required).map((c) => c.name);
+  const required = active.filter((c) => c.required && c.kind !== 'boolean').map((c) => c.name);
   return (
     <p className="muted" data-testid="required-note">
       {required.length > 0

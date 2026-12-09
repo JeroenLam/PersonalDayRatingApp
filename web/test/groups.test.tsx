@@ -5,6 +5,7 @@ import type { Category, CategoryGroup } from '@shared/types';
 import { api } from '../src/api/client';
 import { BooleanToggle, nextBooleanState } from '../src/components/BooleanToggle';
 import { buildDayLayout } from '../src/lib/dayLayout';
+import { groupSummary } from '../src/pages/DayPage';
 
 const cat = (id: number, kind: Category['kind'], groupId: number | null = null): Category => ({
   id,
@@ -59,6 +60,15 @@ describe('buildDayLayout', () => {
   });
 });
 
+describe('groupSummary', () => {
+  it('counts yes properties and filled ratings and text', () => {
+    const members = [cat(1, 'boolean'), cat(2, 'boolean'), cat(3, 'rating'), cat(4, 'text')];
+    expect(groupSummary(members, { 1: true, 2: false, 3: 6 })).toBe('1 yes · 1 of 2 filled');
+    expect(groupSummary([cat(1, 'boolean')], {})).toBe('0 yes');
+    expect(groupSummary([cat(3, 'rating')], { 3: null })).toBe('0 of 1 filled');
+  });
+});
+
 describe('BooleanToggle', () => {
   let setValue: ReturnType<typeof vi.spyOn>;
   beforeEach(() => {
@@ -66,28 +76,34 @@ describe('BooleanToggle', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it('cycles not recorded → yes → no → not recorded', async () => {
+  it('is "no" until tapped: a tap marks it yes, the next tap clears it', async () => {
     expect(nextBooleanState(null)).toBe(true);
-    expect(nextBooleanState(true)).toBe(false);
-    expect(nextBooleanState(false)).toBeNull();
+    expect(nextBooleanState(true)).toBeNull();
+    expect(nextBooleanState(false)).toBe(true); // an older explicit "no"
 
     render(<BooleanToggle category={{ ...cat(7, 'boolean'), name: 'Sport' }} date="2026-03-01" initial={null} />);
     const button = () => screen.getByRole('button', { name: /^Sport:/ });
-    expect(button()).toHaveAccessibleName('Sport: not recorded');
+    expect(button()).toHaveAccessibleName('Sport: no');
+    expect(button()).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(button());
     expect(button()).toHaveAccessibleName('Sport: yes');
+    expect(button()).toHaveAttribute('aria-pressed', 'true');
     expect(setValue).toHaveBeenLastCalledWith('2026-03-01', 7, true);
     await userEvent.click(button());
     expect(button()).toHaveAccessibleName('Sport: no');
-    expect(setValue).toHaveBeenLastCalledWith('2026-03-01', 7, false);
-    await userEvent.click(button());
-    expect(button()).toHaveAccessibleName('Sport: not recorded');
     expect(setValue).toHaveBeenLastCalledWith('2026-03-01', 7, null);
+  });
+
+  it('shows a stored explicit "no" like an untouched property', () => {
+    render(<BooleanToggle category={{ ...cat(7, 'boolean'), name: 'Sport' }} date="2026-03-01" initial={false} />);
+    expect(screen.getByRole('button', { name: /^Sport:/ })).toHaveAccessibleName('Sport: no');
+    expect(document.querySelector('.toggle')).toHaveClass('toggle-no');
+    expect(document.querySelector('.toggle-badge')).toBeNull();
   });
 
   it('rolls back and offers a retry when saving fails', async () => {
     setValue.mockRejectedValueOnce(new Error('offline'));
-    render(<BooleanToggle category={{ ...cat(7, 'boolean'), name: 'Sport' }} date="2026-03-01" initial={false} />);
+    render(<BooleanToggle category={{ ...cat(7, 'boolean'), name: 'Sport' }} date="2026-03-01" initial={null} />);
     await userEvent.click(screen.getByRole('button', { name: /^Sport:/ }));
     expect(await screen.findByRole('button', { name: 'Not saved, retry' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Sport:/ })).toHaveAccessibleName('Sport: no');

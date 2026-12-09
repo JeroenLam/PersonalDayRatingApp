@@ -72,7 +72,8 @@ describe('CSV export', () => {
     const rows = parseCsv(res.body.slice(1));
     expect(rows).toEqual([
       ['date', 'Day score', 'Was sick', 'Notes, "quoted"', 'Old habit'],
-      ['2026-01-31', '', '', 'Line 1, with comma\nLine "2"', ''],
+      // Yes/no properties are "no" unless marked yes.
+      ['2026-01-31', '', 'no', 'Line 1, with comma\nLine "2"', 'no'],
       ['2026-02-01', '8', 'no', '', 'yes'],
     ]);
   });

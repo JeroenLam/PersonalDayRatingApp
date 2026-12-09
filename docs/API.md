@@ -124,7 +124,8 @@ group was.
 | `GET /api/values` | `?categoryId=&from=&to=` | `{ categoryId, from, to, points: [{ date, value }] }` |
 
 - `values` in a day is keyed by category id and contains every active category;
-  `null` means not recorded. For booleans, `false` ("no") is different from `null`.
+  `null` means not recorded. A boolean is "no" unless `true`: `null` and `false`
+  both mean no. The app sends `true` or `null`.
 - `reflections` is keyed by the id of each reflecting category:
   `{ date: <previous day>, value: <text or null> }`.
 - `PUT` with `value: null` (or empty text) clears the value. Writing to an archived
@@ -158,7 +159,8 @@ by category id and leaves out categories without a value.
 `GET /api/export.csv`: UTF-8 with a byte order mark, CRLF line ends, RFC 4180
 quoting. The header is `date` followed by every category name (archived ones
 included) in display order; one row per day with a value. Ratings are numbers,
-booleans `yes` or `no`, text as written; empty means not recorded.
+booleans `yes` or `no` (no unless marked yes), text as written; empty means not
+recorded.
 
 ## Summary and settings
 
@@ -181,7 +183,9 @@ never missing.
 ```
 
 The month calendar uses `GET /api/values` for a rating or yes/no category, and
-`GET /api/days?from=&to=` for "filled in".
+`GET /api/days?from=&to=` for "filled in". For a yes/no category, `/api/values`
+returns a point for every day with any value: `true` when marked yes, else
+`false`.
 
 ## Trends
 

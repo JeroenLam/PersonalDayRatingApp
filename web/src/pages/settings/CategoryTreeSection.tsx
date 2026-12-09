@@ -27,7 +27,7 @@ function describe(c: Category, all: Category[]): string {
     if (c.ratingStyle === 'slider') parts.push('slider');
   }
   if (c.kind === 'text' && c.reflectsCategoryId) parts.push(fieldTitle(c, all));
-  if (c.required) parts.push('required');
+  if (c.required && c.kind !== 'boolean') parts.push('required');
   if (c.fullWidth) parts.push('full width');
   return parts.join(' · ');
 }

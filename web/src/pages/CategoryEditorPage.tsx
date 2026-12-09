@@ -334,21 +334,23 @@ export function CategoryEditorPage() {
           <small className="muted">Groups are managed in Settings, in the categories and groups tree.</small>
         </div>
 
-        <div className="form-row">
-          <label className="check-row" htmlFor={ids.required}>
-            <input
-              id={ids.required}
-              type="checkbox"
-              checked={form.required}
-              onChange={(e) => set('required', e.target.checked)}
-            />
-            Required
-          </label>
-          <small className="muted">
-            Reminders set to “only if the day is not complete” keep coming until every required category has a value
-            (“No” counts), and list the ones still missing.
-          </small>
-        </div>
+        {form.kind !== 'boolean' && (
+          <div className="form-row">
+            <label className="check-row" htmlFor={ids.required}>
+              <input
+                id={ids.required}
+                type="checkbox"
+                checked={form.required}
+                onChange={(e) => set('required', e.target.checked)}
+              />
+              Required
+            </label>
+            <small className="muted">
+              Reminders set to “only if the day is not complete” keep coming until every required category has a value
+              and list the ones still missing.
+            </small>
+          </div>
+        )}
 
         <div className="form-row">
           <label className="check-row" htmlFor={ids.fullWidth}>

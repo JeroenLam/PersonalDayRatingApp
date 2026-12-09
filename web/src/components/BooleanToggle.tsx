@@ -2,14 +2,16 @@ import type { Category, EntryValue } from '@shared/types';
 import { Icon } from './Icon';
 import { useFieldSaver } from './useFieldSaver';
 
-/** Next state when tapped: not recorded → yes → no → not recorded. */
+/**
+ * Next value when tapped. A yes/no property is "no" unless marked yes, so a
+ * tap marks it yes and the next tap clears it again. An explicit "no" stored
+ * by older versions behaves like a cleared value.
+ */
 export function nextBooleanState(value: boolean | null): boolean | null {
-  if (value === null) return true;
-  if (value === true) return false;
-  return null;
+  return value === true ? null : true;
 }
 
-const STATE_TEXT = (v: boolean | null) => (v === null ? 'not recorded' : v ? 'yes' : 'no');
+const STATE_TEXT = (yes: boolean) => (yes ? 'yes' : 'no');
 
 interface BooleanToggleProps {
   category: Category;
@@ -20,32 +22,34 @@ interface BooleanToggleProps {
 
 /**
  * Compact yes/no property: a round icon button with its name underneath.
- * Tap once for yes (filled), twice for no (red, crossed), three times to clear.
+ * It is "no" until tapped; a tap marks it yes (filled, with a check) and the
+ * next tap sets it back to no.
  */
 export function BooleanToggle({ category, date, initial, onSaved }: BooleanToggleProps) {
   const { value, status, error, change, retry } = useFieldSaver(date, category.id, initial, onSaved);
   const v = typeof value === 'boolean' ? value : null;
-  const state = v === null ? 'unset' : v ? 'yes' : 'no';
+  const yes = v === true;
+  const state = yes ? 'yes' : 'no';
 
   return (
     <div className={`toggle toggle-${state}${status === 'saving' ? ' saving' : ''}${status === 'error' ? ' failed' : ''}`}>
       <button
         type="button"
         className="toggle-button"
-        aria-label={`${category.name}: ${STATE_TEXT(v)}`}
-        title={`${category.name}${category.required ? ' (required)' : ''}: ${STATE_TEXT(v)} (tap to change)`}
+        aria-label={`${category.name}: ${STATE_TEXT(yes)}`}
+        aria-pressed={yes}
+        title={`${category.name}: ${STATE_TEXT(yes)} (tap to change)`}
         onClick={() => change(nextBooleanState(v))}
       >
         <Icon name={category.icon} />
-        {v !== null && (
+        {yes && (
           <span className="toggle-badge" aria-hidden="true">
-            <span className={`mdi ${v ? 'mdi-check' : 'mdi-close'}`} />
+            <span className="mdi mdi-check" />
           </span>
         )}
       </button>
       <span className="toggle-label" aria-hidden="true">
         {category.name}
-        {category.required && <span className="required-mark">*</span>}
       </span>
       {status === 'error' && (
         <button type="button" className="link-button toggle-retry" onClick={retry} title={error ?? undefined}>

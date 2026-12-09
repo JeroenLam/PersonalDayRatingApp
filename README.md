@@ -204,8 +204,9 @@ Settings → Reminders sets daily notifications:
 - **Only if the day is not complete:** skips the reminder once the day is
   complete. Mark categories as **required** (the *Required* checkbox in a
   category's editor) and a day is complete only when every required category
-  has a value ("No" counts). Without required categories, a day is complete
-  once anything is recorded.
+  has a value. Yes/no properties are "no" unless you mark them yes, so they
+  are never missing and cannot be required. Without required categories, a
+  day is complete once anything is recorded.
 - **Missing items:** while required categories are empty, every reminder ends
   with "Still to fill in: …" naming them. It goes to every device that turned
   notifications on. The day page shows the same list at the top, and marks

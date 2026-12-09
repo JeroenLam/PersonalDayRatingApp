@@ -150,9 +150,23 @@ export function listDays(db: Db, q: HistoryQuery): HistoryResponse {
   return { days: page.map((d) => byDate.get(d)!), nextBefore: hasMore ? page[page.length - 1]! : null };
 }
 
-/** All recorded values of one category in [from, to], oldest first. */
+/**
+ * All recorded values of one category in [from, to], oldest first. A yes/no
+ * property is "no" unless marked yes: on every day with any value it is
+ * reported, as false when it has no value of its own.
+ */
 export function valuesForCategory(db: Db, categoryId: number, from: string, to: string): ValuePoint[] {
-  getCategory(db, categoryId);
+  const category = getCategory(db, categoryId);
+  if (category.kind === 'boolean') {
+    const rows = db
+      .prepare(
+        `SELECT d.date, v.bool_value FROM day d
+         LEFT JOIN entry_value v ON v.date = d.date AND v.category_id = ?
+         WHERE d.date >= ? AND d.date <= ? ORDER BY d.date`,
+      )
+      .all(categoryId, from, to) as { date: string; bool_value: number | null }[];
+    return rows.map((r) => ({ date: r.date, value: r.bool_value === 1 }));
+  }
   const rows = db
     .prepare(`${VALUE_SELECT} WHERE v.category_id = ? AND v.date >= ? AND v.date <= ? ORDER BY v.date`)
     .all(categoryId, from, to) as unknown as ValueRow[];

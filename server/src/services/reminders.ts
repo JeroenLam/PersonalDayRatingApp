@@ -133,21 +133,26 @@ export function isDue(reminder: Reminder, lastSentDate: string | null, at: Local
 
 const dayHasValues = (db: Db, date: string) => !!db.prepare('SELECT 1 FROM day WHERE date = ?').get(date);
 
-/** Names of the active required categories without a value on `date`, in display order. */
+/**
+ * Names of the active required categories without a value on `date`, in
+ * display order. Yes/no properties are "no" unless marked yes, so they are
+ * never missing.
+ */
 export function missingRequired(db: Db, date: string): string[] {
   const rows = db
     .prepare(
       `SELECT c.name FROM category c
        LEFT JOIN entry_value v ON v.category_id = c.id AND v.date = ?
        LEFT JOIN category_group g ON g.id = c.group_id
-       WHERE c.required = 1 AND c.archived_at IS NULL AND v.category_id IS NULL
+       WHERE c.required = 1 AND c.kind <> 'boolean' AND c.archived_at IS NULL AND v.category_id IS NULL
        ORDER BY COALESCE(g.sort_order, c.sort_order), g.id IS NOT NULL, c.sort_order, c.id`,
     )
     .all(date) as { name: string }[];
   return rows.map((r) => r.name);
 }
 
-const hasRequired = (db: Db) => !!db.prepare('SELECT 1 FROM category WHERE required = 1 AND archived_at IS NULL').get();
+const hasRequired = (db: Db) =>
+  !!db.prepare(`SELECT 1 FROM category WHERE required = 1 AND kind <> 'boolean' AND archived_at IS NULL`).get();
 
 /**
  * Whether a day still needs filling in: a required category has no value, or,

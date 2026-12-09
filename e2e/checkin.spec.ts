@@ -5,6 +5,8 @@ test('records a day and keeps the values after reload', async ({ page }) => {
   await expect(page.getByText('Today', { exact: true }).first()).toBeVisible();
 
   await field(page, 'Day score').getByRole('radio', { name: '7' }).click();
+  // Yes/no properties are "no" until tapped; a second tap sets them back to no.
+  await setToggle(page, 'Was sick', 'yes');
   await setToggle(page, 'Was sick', 'no');
   await setToggle(page, 'Worked from home', 'yes');
   await field(page, 'Goals for tomorrow').getByRole('textbox').fill('Walk at lunch\nCall mum');
@@ -16,7 +18,9 @@ test('records a day and keeps the values after reload', async ({ page }) => {
   await expect(field(page, 'Day score').getByRole('radio', { name: '7' })).toHaveAttribute('aria-checked', 'true');
   await expect(toggle(page, 'Was sick')).toHaveAccessibleName('Was sick: no');
   await expect(toggle(page, 'Worked from home')).toHaveAccessibleName('Worked from home: yes');
-  await expect(toggle(page, 'Ate healthy')).toHaveAccessibleName('Ate healthy: not recorded');
+  await expect(toggle(page, 'Ate healthy')).toHaveAccessibleName('Ate healthy: no');
+  await expect(toggle(page, 'Worked from home')).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggle(page, 'Ate healthy')).toHaveAttribute('aria-pressed', 'false');
   await expect(field(page, 'Goals for tomorrow').getByRole('textbox')).toHaveValue('Walk at lunch\nCall mum');
 });
 
@@ -65,7 +69,7 @@ test('collapses a group and remembers it', async ({ page }) => {
   await waitForSaves(page);
   await work.getByRole('button', { name: 'Collapse Work' }).click();
   await expect(toggle(page, 'Had work')).toBeHidden();
-  await expect(work).toContainText('1 of 3 recorded');
+  await expect(work).toContainText('1 yes');
   await page.reload();
   await expect(page.getByRole('button', { name: 'Expand Work' })).toBeVisible();
   await page.getByRole('button', { name: 'Expand Work' }).click();

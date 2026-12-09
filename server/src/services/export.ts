@@ -1,4 +1,4 @@
-import type { Category, ExportFile, RecordedValue } from '@shared/types';
+import type { Category, CategoryKind, ExportFile, RecordedValue } from '@shared/types';
 import { nowIso, type Db } from '../db/database';
 import { listCategories } from './categories';
 import { rowValue } from './days';
@@ -52,7 +52,9 @@ export function csvField(value: string): string {
   return /[",\r\n]/.test(value) || value !== value.trim() ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
-function csvValue(value: RecordedValue | undefined): string {
+function csvValue(value: RecordedValue | undefined, kind: CategoryKind): string {
+  // Yes/no properties are "no" unless marked yes.
+  if (kind === 'boolean') return value === true ? 'yes' : 'no';
   if (value === undefined || value === null) return '';
   if (typeof value === 'boolean') return value ? 'yes' : 'no';
   return String(value);
@@ -67,7 +69,7 @@ export function buildCsvExport(db: Db): string {
   const categories = listCategories(db, { includeArchived: true });
   const lines = [['date', ...categories.map((c) => c.name)].map(csvField).join(',')];
   for (const day of allDays(db)) {
-    lines.push([day.date, ...categories.map((c) => csvValue(day.values.get(c.id)))].map(csvField).join(','));
+    lines.push([day.date, ...categories.map((c) => csvValue(day.values.get(c.id), c.kind))].map(csvField).join(','));
   }
   return '﻿' + lines.join('\r\n') + '\r\n';
 }

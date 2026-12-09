@@ -134,7 +134,8 @@ export function HistoryPage() {
 function HistoryDay({ day, active, all }: { day: DaySummary; active: Category[]; all: Category[] }) {
   const recorded = active.filter((c) => day.values[c.id] !== undefined);
   const ratings = recorded.filter((c) => c.kind === 'rating');
-  const booleans = recorded.filter((c) => c.kind === 'boolean');
+  // Yes/no properties are "no" unless marked yes: list only the yes ones.
+  const booleans = recorded.filter((c) => c.kind === 'boolean' && day.values[c.id] === true);
   const texts = recorded.filter((c) => c.kind === 'text');
   return (
     <article className="card history-day">

@@ -70,7 +70,7 @@ The single user (the owner of the host) uses the app:
 | FR-C1 | A category has: name (required, unique among active categories), MDI icon name (required), kind, sort order, archived flag. |
 | FR-C2 | Kind is one of `rating`, `boolean`, `text`. |
 | FR-C3 | A `rating` category has a minimum and a maximum whole number. Default 1 to 10 with integer steps. Min and max are configurable per category. It is entered with a row of buttons (default) or a slider showing the numbers of its scale, chosen per category; ranges of more than 11 values always use a slider. An empty slider reads "Not set". |
-| FR-C4 | A `boolean` category is stored as yes or no. "Not recorded" is distinct from "no" (see FR-E4). |
+| FR-C4 | A `boolean` category is "no" unless the user marks it yes. On a day with any recorded value, a yes/no property without a value counts as no; a day with nothing recorded stays "not recorded". (Older data may hold an explicit "no", which means the same.) |
 | FR-C5 | A `text` category holds multi-line text and has: a header title (the category name), example text shown as the placeholder inside the empty field, and optionally a link to another text category (see FR-C12). **[ASSUMPTION]** no length limit beyond 10,000 characters. |
 | FR-C6 | The user can create, rename, change icon, reorder (drag or up/down), archive, restore and delete categories. |
 | FR-C7 | Archiving hides a category from daily entry, history and summary, but keeps its stored values. Restoring brings it back unchanged. |
@@ -88,12 +88,12 @@ The single user (the owner of the host) uses the app:
 | FR-E1 | There is exactly one entry per calendar date. The date is the user's local date, not UTC. |
 | FR-E2 | The Today view shows all active categories for today's date, in sort order. |
 | FR-E3 | Changing a value saves it without a separate save action. Text fields save after a short pause and on leaving the field. A visible saved or error indicator is shown. |
-| FR-E4 | Each category value for a date is one of: not recorded, or a value. For booleans, "not recorded" and "no" are different. Clearing a value returns it to "not recorded". |
+| FR-E4 | Each category value for a date is one of: not recorded, or a value. Clearing a value returns it to "not recorded"; for booleans that means "no" (FR-C4). |
 | FR-E5 | Any past or future date can be opened and filled in or edited after the fact. |
 | FR-E6 | Days with no values at all are not shown as entries in History. |
 | FR-E7 | Free-text fields support multi-line input and keep line breaks. |
-| FR-E9 | Yes/no properties are shown compactly as round icon buttons with the name underneath, several per row. Tapping cycles: not recorded → yes (filled green, check badge) → no (red, cross badge, name struck through) → not recorded. |
-| FR-E10 | The day editor shows groups and ungrouped categories in one order set by the user in Settings (groups can sit between ungrouped categories). Each group is a collapsible card (with a "+" to add a category to that group); ungrouped yes/no properties next to each other share one compact card. Collapsed groups are remembered per device and show "n of m recorded". On wide screens the editor has two columns: each category and each group is half or full width (set per category and per group; text fields default to full width, everything else to half). A full-width group lays its own categories out in two columns the same way. |
+| FR-E9 | Yes/no properties are shown compactly as round icon buttons with the name underneath, several per row. They show "no" (plain outline) until tapped; a tap marks yes (filled green, check badge) and the next tap sets it back to no. |
+| FR-E10 | The day editor shows groups and ungrouped categories in one order set by the user in Settings (groups can sit between ungrouped categories). Each group is a collapsible card (with a "+" to add a category to that group); ungrouped yes/no properties next to each other share one compact card. Collapsed groups are remembered per device and show a summary such as "2 yes · 1 of 2 filled". On wide screens the editor has two columns: each category and each group is half or full width (set per category and per group; text fields default to full width, everything else to half). A full-width group lays its own categories out in two columns the same way. |
 | FR-E8 | For a reflecting text category (FR-C12), the field shows the linked category's value for the previous day as read-only text above the input, labelled with that date. If nothing was recorded, it shows "Nothing recorded for <date>". |
 
 ### 4.3 History
@@ -115,7 +115,7 @@ The single user (the owner of the host) uses the app:
 | FR-S3 | The tracking start date is a setting, defaulting to the date of the first recorded value. Days before it are not counted as missing. Today and future days are not counted as missing. |
 | FR-S4 | The summary lists the missing days (count and dates), each linking to that day's editor. |
 | FR-S5 | A month calendar shows each day of the selected month. The user selects one property (a rating or boolean category) to highlight by. Text categories cannot be selected. |
-| FR-S6 | For a **boolean** property: a green circle behind the date number for yes, a red circle for no, and no circle when not recorded. |
+| FR-S6 | For a **boolean** property: a green circle behind the date number for yes, a red circle for no (any recorded day where it is not yes), and no circle for days with nothing recorded. |
 | FR-S7 | For a **rating** property: the date is coloured on a scale from red (minimum) to green (maximum), one distinct colour per integer step. Days not recorded have no colour. A legend shows the scale. |
 | FR-S8 | The calendar can move between months. Days before the tracking start date and future days are shown without highlight. |
 | FR-S9 | Tapping a day opens its editor. |
@@ -137,7 +137,7 @@ The single user (the owner of the host) uses the app:
 |----|-------------|
 | FR-D1 | All data is stored in one SQLite database file inside a Docker volume. |
 | FR-D2 | The app exports all categories and entries as a single JSON file, versioned, that can be used for a future import. |
-| FR-D3 | The app exports daily entries as a CSV file: one row per date, one column per active or archived category. Boolean columns use `yes`, `no`, or empty for not recorded. |
+| FR-D3 | The app exports daily entries as a CSV file: one row per date, one column per active or archived category. Boolean columns use `yes` or `no` (no unless marked yes). |
 | FR-D4 | Database schema changes are applied through versioned migrations on start-up. |
 
 ### Reminders
@@ -145,7 +145,7 @@ The single user (the owner of the host) uses the app:
 | ID | Requirement |
 |----|-------------|
 | FR-N1 | The user can set any number of daily reminders, each with a time (HH:MM) and a frequency: every day, weekdays, weekend, or chosen weekdays. |
-| FR-N2 | A reminder can be limited to days that are not complete, can carry its own message, and can be switched off without deleting it. A day is complete when every required category has a value ("no" counts); with no required categories, when anything is recorded. |
+| FR-N2 | A reminder can be limited to days that are not complete, can carry its own message, and can be switched off without deleting it. A day is complete when every required rating and text category has a value; yes/no properties cannot be missing (FR-C4), so they are not required. With no required categories, a day is complete when anything is recorded. |
 | FR-N6 | Categories can be marked **required**. While required categories have no value for today, reminders sent to every registered device name them ("Still to fill in: …"), and the day editor marks required fields and lists the missing ones. Archived categories never count. |
 | FR-N3 | Reminders arrive as push notifications on every device the user turned them on for, also when the app is closed. Tapping one opens the app. |
 | FR-N4 | Reminder times follow the user's time zone. Each reminder is sent at most once a day; one missed during a restart is sent up to 15 minutes late. |
@@ -244,7 +244,7 @@ settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)
 schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)
 ```
 
-A boolean "not recorded" is the absence of a row. A row with `bool_value = 0` is "no".
+A boolean without a row is "no" on any day that has other values (FR-C4). The app now clears a boolean instead of storing `bool_value = 0`; such older rows also mean "no".
 
 ## 9. Decisions and open questions
 

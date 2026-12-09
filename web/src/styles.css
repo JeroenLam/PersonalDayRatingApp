@@ -1068,12 +1068,6 @@ textarea {
   color: #fff;
 }
 
-.toggle-no .toggle-button {
-  border-color: var(--no);
-  color: var(--no);
-  background: var(--danger-soft);
-}
-
 .toggle-badge {
   position: absolute;
   right: -4px;
@@ -1093,10 +1087,6 @@ textarea {
   background: var(--yes);
 }
 
-.toggle-no .toggle-badge {
-  background: var(--no);
-}
-
 .toggle.saving .toggle-button {
   opacity: 0.7;
 }
@@ -1110,11 +1100,6 @@ textarea {
   font-size: 0.85rem;
   line-height: 1.2;
   overflow-wrap: anywhere;
-}
-
-.toggle-no .toggle-label {
-  text-decoration: line-through;
-  color: var(--text-muted);
 }
 
 .toggle-retry {

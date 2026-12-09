@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Yes/no properties are "no" unless you mark them yes. A tap marks yes, the
+  next tap sets it back to no (no more separate "not recorded" state or red
+  "no" look). On any day with something recorded, an untouched property counts
+  as no in the summary calendar, the CSV export and the API's values; days with
+  nothing recorded stay "not recorded". History lists only the yes ones, and a
+  collapsed group shows e.g. "2 yes · 1 of 2 filled". Yes/no properties can
+  no longer be required, as they are never missing. Stored "no" values from
+  before keep meaning no.
 - Required categories. Tick *Required* in a category's editor. Reminders set
   to "Only if the day is not complete" (previously "not filled in yet") keep
   being sent until every required category has a value for the day ("No"

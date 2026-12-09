@@ -34,8 +34,8 @@ export const toggle = (page: Page, name: string) =>
   page.getByRole('button', { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: `) });
 
 /** Click a toggle until it reaches the wanted state. */
-export async function setToggle(page: Page, name: string, state: 'yes' | 'no' | 'not recorded'): Promise<void> {
-  for (let i = 0; i < 3; i++) {
+export async function setToggle(page: Page, name: string, state: 'yes' | 'no'): Promise<void> {
+  for (let i = 0; i < 2; i++) {
     const label = await toggle(page, name).getAttribute('aria-label');
     if (label === `${name}: ${state}`) return;
     await toggle(page, name).click();

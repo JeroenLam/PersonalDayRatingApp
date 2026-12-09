@@ -124,4 +124,16 @@ describe('history', () => {
     ]);
     expect((await t.call('GET', `/api/values?categoryId=${ids.rating}&from=2026-03-05&to=2026-03-01`)).status).toBe(400);
   });
+
+  it('reports a yes/no property as "no" on every recorded day unless marked yes', async () => {
+    await put('2026-04-01', ids.rating, 6); // recorded day, property left alone
+    await put('2026-04-02', ids.bool, true);
+    await put('2026-04-03', ids.bool, false); // an explicit "no" is still "no"
+    const res = (await t.call('GET', `/api/values?categoryId=${ids.bool}&from=2026-04-01&to=2026-04-30`)).body;
+    expect(res.points).toEqual([
+      { date: '2026-04-01', value: false },
+      { date: '2026-04-02', value: true },
+      { date: '2026-04-03', value: false },
+    ]);
+  });
 });

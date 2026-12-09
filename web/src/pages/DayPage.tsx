@@ -12,9 +12,25 @@ import { formatLongDate, relativeDay } from '../lib/format';
 import { useToday } from '../lib/useToday';
 import { useCategories } from '../state/categories';
 
+/**
+ * Shown on a collapsed group: how many yes/no properties are yes, and how many
+ * ratings and text fields are filled in, e.g. "2 yes · 1 of 2 filled".
+ */
+export function groupSummary(members: Category[], values: DayResponse['values']): string {
+  const booleans = members.filter((c) => c.kind === 'boolean');
+  const others = members.filter((c) => c.kind !== 'boolean');
+  const parts: string[] = [];
+  if (booleans.length > 0) parts.push(`${booleans.filter((c) => values[c.id] === true).length} yes`);
+  if (others.length > 0) {
+    parts.push(`${others.filter((c) => values[c.id] != null && values[c.id] !== '').length} of ${others.length} filled`);
+  }
+  return parts.join(' · ');
+}
+
 /** Which required categories still need a value on this day. Hidden when none are required. */
 function RequiredStatus({ categories, values }: { categories: Category[]; values: DayResponse['values'] }) {
-  const required = categories.filter((c) => c.required);
+  // Yes/no properties are "no" unless marked yes, so they are never missing.
+  const required = categories.filter((c) => c.required && c.kind !== 'boolean');
   if (required.length === 0) return null;
   const missing = required.filter((c) => values[c.id] == null || values[c.id] === '');
   return (
@@ -148,7 +164,7 @@ export function DayPage() {
       {ready && <RequiredStatus categories={active} values={day.values} />}
 
       {ready && sections.some((s) => s.type !== 'field') && (
-        <p className="hint">Tap a property once for yes, twice for no, and again to clear it.</p>
+        <p className="hint">Properties are “no” unless you tap them for yes. Tap again to undo.</p>
       )}
 
       {ready && (
@@ -169,7 +185,7 @@ export function DayPage() {
             if (section.type === 'field') return field(section.category);
             const members =
               section.type === 'group' ? [...section.booleans, ...section.others] : section.booleans;
-            const recorded = members.filter((c) => day.values[c.id] != null).length;
+            const summary = groupSummary(members, day.values);
             const key = section.type === 'group' ? `g${section.group.id}` : section.key;
             const title = section.type === 'group' ? section.group.name : section.title;
             return (
@@ -183,7 +199,7 @@ export function DayPage() {
                     ? `/settings/categories/new?kind=boolean&group=${section.group.id}`
                     : '/settings/categories/new?kind=boolean'
                 }
-                summary={`${recorded} of ${members.length} recorded`}
+                summary={summary}
                 wide={section.type === 'group' ? section.group.fullWidth : section.booleans.some((c) => c.fullWidth)}
               >
                 <BooleanGrid
