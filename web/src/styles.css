@@ -209,12 +209,11 @@ textarea {
 }
 
 @media (min-width: 600px) {
-  .main {
+  :root:not([data-layout='phone']) .main {
     margin-left: var(--rail-width);
     padding: 24px 32px 48px;
   }
-
-  .nav {
+  :root:not([data-layout='phone']) .nav {
     top: 0;
     right: auto;
     width: var(--rail-width);
@@ -223,28 +222,45 @@ textarea {
     border-top: 0;
     border-right: 1px solid var(--border);
   }
-
-  .nav ul {
+  :root:not([data-layout='phone']) .nav ul {
     flex-direction: column;
     justify-content: flex-start;
     gap: 8px;
   }
-
-  .nav li {
+  :root:not([data-layout='phone']) .nav li {
     flex: none;
   }
-
-  .nav-link {
+  :root:not([data-layout='phone']) .nav-link {
     height: 64px;
   }
-
-  .nav-brand {
+  :root:not([data-layout='phone']) .nav-brand {
     display: flex;
     justify-content: center;
     font-size: 1.4rem;
     color: var(--primary);
     margin-bottom: 16px;
   }
+}
+
+/* ---------- Device display settings (lib/display.ts) ---------- */
+/* The size setting scales the whole app; 1 unless chosen or on a phone. */
+:root {
+  zoom: var(--app-zoom, 1);
+}
+
+/* Phone layout: one column and the bottom bar at any reported width, with
+   less padding so the enlarged content keeps its room. */
+:root[data-layout='phone'] .main {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+:root[data-layout='phone'] .page {
+  max-width: 640px;
+}
+
+:root[data-layout='phone'] .nav-link {
+  font-size: 0.8rem;
 }
 
 /* ---------- Pages ---------- */
@@ -407,23 +423,20 @@ textarea {
 }
 
 @media (min-width: 900px) {
-  .fields {
+  :root:not([data-layout='phone']) .fields {
     grid-template-columns: 1fr 1fr;
   }
-
   /* Categories and groups set to full width span both columns. */
-  .fields > .wide {
+  :root:not([data-layout='phone']) .fields > .wide {
     grid-column: 1 / -1;
   }
-
   /* A full-width group lays its categories out in two columns as well. */
-  .group-card.wide .group-body {
+  :root:not([data-layout='phone']) .group-card.wide .group-body {
     grid-template-columns: 1fr 1fr;
     column-gap: 24px;
   }
-
-  .group-card.wide .group-body > .wide,
-  .group-card.wide .group-body > .toggle-grid {
+  :root:not([data-layout='phone']) .group-card.wide .group-body > .wide,
+  :root:not([data-layout='phone']) .group-card.wide .group-body > .toggle-grid {
     grid-column: 1 / -1;
   }
 }
@@ -666,7 +679,7 @@ textarea {
 }
 
 @media (min-width: 600px) {
-  .kind-options {
+  :root:not([data-layout='phone']) .kind-options {
     grid-template-columns: repeat(3, 1fr);
   }
 }

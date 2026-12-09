@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Better phone layout. Phones are detected and always get one column with the
+  menu at the bottom, enlarged to about the width of a regular phone screen
+  (at least 110%), also when they report a wide screen ("desktop site" mode,
+  large or foldable phones, landscape). Settings → Appearance has *Layout on
+  this device* (Automatic, Phone, Standard) and *Size on this device*
+  (Automatic, 100–150%), stored per device.
 - Categories without a group now sit on the top level of the Settings tree,
   next to the groups, so they can be moved between groups; the day page
   follows that order. Ungrouped yes/no properties next to each other share one

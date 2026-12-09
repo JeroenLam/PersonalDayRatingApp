@@ -145,6 +145,18 @@ Open the HTTPS address in the phone's browser and log in.
 The installed app opens full screen and keeps you logged in. It needs a
 connection to your server (at home or over WireGuard) to load and save data.
 
+**Layout and size.** Phones get the phone layout automatically: one column,
+the menu at the bottom, and everything enlarged to about the width of a
+regular phone screen (at least 110%). This also works on phones that report a
+wide screen, such as large or foldable phones, landscape, a small display zoom
+or "desktop site" mode. To change it, go to Settings → *Appearance and app*:
+
+- *Layout on this device*: Automatic, Phone (always), or Standard (adapts to
+  the window width, as on a computer).
+- *Size on this device*: Automatic, 100%, 115%, 130% or 150%.
+
+Both are stored in the browser, so each device keeps its own choice.
+
 ## Categories and groups
 
 Settings → *Categories and groups* shows everything you track as a tree, like
@@ -224,6 +236,10 @@ On a network share (NFS, SMB) the container usually cannot change owners; it
 then says so in the log and uses the folder's permissions. Set `PUID`/`PGID`
 to the user and group that may write the share, or make the folder writable
 for uid 1000.
+
+**Everything looks too small (or too large) on my phone.** Settings →
+*Appearance and app* → choose *Phone* layout and a larger *Size*. The choice
+applies to that device only.
 
 **Reminders do not arrive.** Use *Send test notification* in Settings →
 Reminders. If it reports failures, `docker compose logs` shows why; usually

@@ -158,7 +158,7 @@ The single user (the owner of the host) uses the app:
 | FR-P2 | The app is installable from Chrome or Edge on Android and from Safari on iOS (Add to Home Screen). |
 | FR-P3 | The service worker exists to make the app installable. Offline data is not required. |
 | FR-P4 | The UI supports light and dark themes, following the system setting by default. |
-| FR-P5 | Layout adapts to three breakpoints: phone (navigation at bottom, single column), tablet (navigation rail, two-column where useful), desktop (navigation rail, content width capped). |
+| FR-P5 | Layout adapts to three breakpoints: phone (navigation at bottom, single column), tablet (navigation rail, two-column where useful), desktop (navigation rail, content width capped). Phones are detected (browser mobile hint, user agent, or a small touch screen) and always get the phone layout, scaled to about a phone's width (at least 110%), whatever width they report. Each device can override the layout (automatic, phone, standard) and the size (automatic, 100–150%) in Settings; the choice is stored in that browser. |
 | FR-P6 | Touch targets are at least 44 by 44 CSS pixels. |
 
 ## 5. Non-functional requirements
