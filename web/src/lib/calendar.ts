@@ -1,4 +1,4 @@
-import { booleanColor, ratingColor } from '@shared/colors';
+import { booleanColor, ratingColor, ratingLegend } from '@shared/colors';
 import { dateRange, firstOfMonth, lastOfMonth, weekdayMondayFirst } from '@shared/dates';
 import type { RecordedValue } from '@shared/types';
 
@@ -51,4 +51,47 @@ export function dayHighlight(
   }
   const n = Number(value);
   return { color: ratingColor(n, mode.min, mode.max), text: `${mode.name}: ${n}` };
+}
+
+/** True if `value` is a four-digit year. */
+export function isValidYear(value: unknown): value is string {
+  return typeof value === 'string' && /^\d{4}$/.test(value) && Number(value) >= 1000;
+}
+
+/**
+ * Year in Pixels grid: 31 rows (day of the month) by 12 columns (months).
+ * Cells for dates that do not exist (e.g. 30 February) are null.
+ */
+export function yearGrid(year: string): (string | null)[][] {
+  const rows: (string | null)[][] = [];
+  for (let day = 1; day <= 31; day++) {
+    const row: (string | null)[] = [];
+    for (let month = 1; month <= 12; month++) {
+      const m = `${year}-${String(month).padStart(2, '0')}`;
+      row.push(day <= Number(lastOfMonth(m).slice(8)) ? `${m}-${String(day).padStart(2, '0')}` : null);
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+/** Legend entries for the calendar colours; a null colour means no colour. */
+export function calendarLegend(mode: CalendarMode): { color: string | null; label: string }[] {
+  if (mode.type === 'filled') {
+    return [
+      { color: booleanColor(true), label: 'Filled in' },
+      { color: booleanColor(false), label: 'Missing' },
+    ];
+  }
+  if (mode.type === 'boolean') {
+    return [
+      { color: booleanColor(true), label: 'Yes' },
+      { color: booleanColor(false), label: 'No' },
+      { color: null, label: 'Not recorded' },
+    ];
+  }
+  return [
+    ...ratingLegend(mode.min, mode.max).map((l) => ({ color: l.color, label: String(l.value) })),
+    { color: null, label: 'Not recorded' },
+  ];
 }

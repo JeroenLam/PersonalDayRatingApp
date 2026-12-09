@@ -28,6 +28,16 @@ export function weekdayNames(): string[] {
   return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(2024, 0, 1 + i, 12)));
 }
 
+/** Short and long month names, January first. */
+export function monthNames(): { short: string; long: string }[] {
+  const short = new Intl.DateTimeFormat(undefined, { month: 'short' });
+  const long = new Intl.DateTimeFormat(undefined, { month: 'long' });
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(2024, i, 1, 12);
+    return { short: short.format(d), long: long.format(d) };
+  });
+}
+
 /** "today", "yesterday", "tomorrow" or null. */
 export function relativeDay(date: string, today: string): string | null {
   const diff = Math.round((toLocalDate(date).getTime() - toLocalDate(today).getTime()) / 86_400_000);

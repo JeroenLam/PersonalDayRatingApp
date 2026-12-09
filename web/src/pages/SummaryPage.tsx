@@ -5,7 +5,8 @@ import type { RecordedValue, SummaryResponse } from '@shared/types';
 import { api } from '../api/client';
 import { Icon } from '../components/Icon';
 import { MonthCalendar } from '../components/MonthCalendar';
-import type { CalendarMode } from '../lib/calendar';
+import { YearCalendar } from '../components/YearCalendar';
+import { isValidYear, type CalendarMode } from '../lib/calendar';
 import { formatLongDate, formatMonth, formatShortDate } from '../lib/format';
 import { useToday } from '../lib/useToday';
 import { useCategories } from '../state/categories';
@@ -18,6 +19,8 @@ export function SummaryPage() {
   const [params, setParams] = useSearchParams();
   const month = isValidMonth(params.get('month')) ? params.get('month')! : monthOf(today);
   const property = params.get('property') ?? 'filled';
+  const view = params.get('view') === 'year' ? 'year' : 'month';
+  const year = isValidYear(params.get('year')) ? params.get('year')! : month.slice(0, 4);
 
   const [summary, setSummary] = useState<SummaryResponse | null>(null);
   const [values, setValues] = useState<Map<string, RecordedValue>>(new Map());
@@ -49,8 +52,8 @@ export function SummaryPage() {
 
   useEffect(() => {
     let cancelled = false;
-    const from = firstOfMonth(month);
-    const to = lastOfMonth(month);
+    const from = view === 'year' ? `${year}-01-01` : firstOfMonth(month);
+    const to = view === 'year' ? `${year}-12-31` : lastOfMonth(month);
     const load = async () => {
       try {
         let map: Map<string, RecordedValue>;
@@ -58,7 +61,7 @@ export function SummaryPage() {
           const res = await api.values(selected.id, from, to);
           map = new Map(res.points.map((p) => [p.date, p.value]));
         } else {
-          const res = await api.history({ from, to, limit: 31 });
+          const res = await api.history({ from, to, limit: 366 });
           map = new Map(res.days.map((d) => [d.date, true]));
         }
         if (!cancelled) setValues(map);
@@ -70,7 +73,7 @@ export function SummaryPage() {
     return () => {
       cancelled = true;
     };
-  }, [month, selected]);
+  }, [view, month, year, selected]);
 
   const update = (changes: Record<string, string>) => {
     const next = new URLSearchParams(params);
@@ -224,25 +227,58 @@ export function SummaryPage() {
       </section>
 
       <section className="card calendar-card" aria-labelledby="calendar-heading">
-        <div className="calendar-header">
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Previous month"
-            onClick={() => update({ month: addMonths(month, -1) })}
-          >
-            <Icon name="mdi-chevron-left" />
-          </button>
-          <h2 id="calendar-heading">{formatMonth(month)}</h2>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Next month"
-            onClick={() => update({ month: addMonths(month, 1) })}
-          >
-            <Icon name="mdi-chevron-right" />
-          </button>
-        </div>
+        <fieldset className="calendar-view">
+          <legend className="visually-hidden">Calendar view</legend>
+          <div className="segmented">
+            {(['month', 'year'] as const).map((v) => (
+              <label key={v} className={view === v ? 'selected' : ''}>
+                <input type="radio" name="calendar-view" value={v} checked={view === v} onChange={() => update({ view: v })} />
+                {v === 'month' ? 'Month' : 'Year'}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {view === 'month' ? (
+          <div className="calendar-header">
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Previous month"
+              onClick={() => update({ month: addMonths(month, -1) })}
+            >
+              <Icon name="mdi-chevron-left" />
+            </button>
+            <h2 id="calendar-heading">{formatMonth(month)}</h2>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Next month"
+              onClick={() => update({ month: addMonths(month, 1) })}
+            >
+              <Icon name="mdi-chevron-right" />
+            </button>
+          </div>
+        ) : (
+          <div className="calendar-header">
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Previous year"
+              onClick={() => update({ year: String(Number(year) - 1) })}
+            >
+              <Icon name="mdi-chevron-left" />
+            </button>
+            <h2 id="calendar-heading">{year}</h2>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Next year"
+              onClick={() => update({ year: String(Number(year) + 1) })}
+            >
+              <Icon name="mdi-chevron-right" />
+            </button>
+          </div>
+        )}
         <label className="property-select">
           <span>Highlight</span>
           <select className="input" value={selected ? String(selected.id) : 'filled'} onChange={(e) => update({ property: e.target.value })}>
@@ -254,7 +290,11 @@ export function SummaryPage() {
             ))}
           </select>
         </label>
-        <MonthCalendar month={month} today={today} trackingStart={calendarStart} mode={mode} values={values} />
+        {view === 'month' ? (
+          <MonthCalendar month={month} today={today} trackingStart={calendarStart} mode={mode} values={values} />
+        ) : (
+          <YearCalendar year={year} today={today} trackingStart={calendarStart} mode={mode} values={values} />
+        )}
       </section>
     </div>
   );
