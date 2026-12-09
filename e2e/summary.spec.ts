@@ -72,6 +72,45 @@ test('highlights the calendar by the selected property', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/day/${date}$`));
 });
 
+test('shows a whole year in pixels and opens a day from it', async ({ page, request }) => {
+  const categories = (await (await request.get('/api/categories')).json()) as { id: number; name: string }[];
+  const score = categories.find((c) => c.name === 'Day score')!;
+  // Two days in the previous year, so they are in the past whatever today is.
+  const year = new Date().getFullYear() - 1;
+  await request.put(`/api/days/${year}-03-10/values/${score.id}`, { data: { value: 9 } });
+  await request.put(`/api/days/${year}-03-12/values/${score.id}`, { data: { value: 2 } });
+
+  await page.goto(`/summary?month=${year}-03`);
+  await page.getByText('Year', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Year' })).toBeChecked();
+  await expect(page.getByRole('heading', { name: String(year), exact: true })).toBeVisible();
+  const grid = page.getByRole('table', { name: `Year in pixels ${year}` });
+  const days = year % 4 === 0 ? 366 : 365;
+  await expect(grid.getByRole('link')).toHaveCount(days);
+  await expect(grid.getByRole('link', { name: /, filled in$/ })).toHaveCount(2);
+  // Tracking starts on 10 March: earlier days are uncoloured, 11 March is missing.
+  await expect(page.locator(`a[href="/day/${year}-03-09"]`)).toHaveAttribute('aria-label', /before tracking started$/);
+  await expect(page.locator(`a[href="/day/${year}-03-11"]`)).toHaveAttribute('aria-label', /, missing$/);
+
+  await page.getByLabel('Highlight').selectOption({ label: 'Day score' });
+  await expect(grid.getByRole('link', { name: /, Day score: 9$/ })).toHaveCount(1);
+  await expect(grid.getByRole('link', { name: /, Day score: 2$/ })).toHaveCount(1);
+  await expect(page.getByRole('list', { name: 'Legend' })).toContainText('Not recorded');
+
+  // Future days have no colour; the selected property is kept.
+  await page.getByRole('button', { name: 'Next year' }).click();
+  await page.getByRole('button', { name: 'Next year' }).click();
+  await expect(page.getByRole('heading', { name: String(year + 2), exact: true })).toBeVisible();
+  await expect(page.locator(`a[href="/day/${year + 2}-01-01"]`)).toHaveAttribute('aria-label', /, future$/);
+  await expect(page.getByLabel('Highlight')).toHaveValue(String(score.id));
+  await page.getByRole('button', { name: 'Previous year' }).click();
+  await page.getByRole('button', { name: 'Previous year' }).click();
+
+  const low = page.getByRole('table', { name: `Year in pixels ${year}` }).getByRole('link', { name: /, Day score: 2$/ });
+  await low.click();
+  await expect(page).toHaveURL(new RegExp(`/day/${year}-03-12$`));
+});
+
 test('shows history with filters and edits a past day', async ({ page, request }) => {
   const categories = (await (await request.get('/api/categories')).json()) as { id: number; name: string }[];
   const id = (name: string) => categories.find((c) => c.name === name)!.id;

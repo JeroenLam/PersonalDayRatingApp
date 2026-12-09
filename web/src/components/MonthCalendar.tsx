@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
-import { ratingLegend, BOOLEAN_NO_COLOR, BOOLEAN_YES_COLOR } from '@shared/colors';
 import type { RecordedValue } from '@shared/types';
-import { dayHighlight, monthGrid, type CalendarMode } from '../lib/calendar';
+import { calendarLegend, dayHighlight, monthGrid, type CalendarMode } from '../lib/calendar';
 import { formatLongDate, weekdayNames } from '../lib/format';
 
 interface MonthCalendarProps {
@@ -59,20 +58,9 @@ export function MonthCalendar({ month, today, trackingStart, mode, values }: Mon
   );
 }
 
-function CalendarLegend({ mode }: { mode: CalendarMode }) {
-  const items: { color: string | null; label: string }[] =
-    mode.type === 'filled'
-      ? [
-          { color: BOOLEAN_YES_COLOR, label: 'Filled in' },
-          { color: BOOLEAN_NO_COLOR, label: 'Missing' },
-        ]
-      : mode.type === 'boolean'
-        ? [
-            { color: BOOLEAN_YES_COLOR, label: 'Yes' },
-            { color: BOOLEAN_NO_COLOR, label: 'No' },
-            { color: null, label: 'Not recorded' },
-          ]
-        : [...ratingLegend(mode.min, mode.max).map((l) => ({ color: l.color, label: String(l.value) })), { color: null, label: 'Not recorded' }];
+/** Legend for the calendar colours, shared by the month and year views. */
+export function CalendarLegend({ mode }: { mode: CalendarMode }) {
+  const items = calendarLegend(mode);
   return (
     <ul className="legend" aria-label="Legend">
       {items.map((item) => (

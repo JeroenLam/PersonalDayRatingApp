@@ -3,8 +3,10 @@
 A self-hosted, single-user daily diary that runs in Docker and installs as a PWA
 on your phone. Track daily ratings (day score, sleep score), yes/no properties
 (was sick, worked from home) and free text (goals for tomorrow, reflection),
-each with its own Material Design icon. All data stays in a SQLite file on your
-own server.
+each with its own Material Design icon. The summary shows which days are
+missing and colours a month calendar or a whole-year "Year in Pixels" grid by
+any rating or yes/no property. All data stays in a SQLite file on your own
+server.
 
 See [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md), [`docs/PLAN.md`](docs/PLAN.md) and the [API reference](docs/API.md).
 

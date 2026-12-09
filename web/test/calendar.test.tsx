@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { BOOLEAN_NO_COLOR, BOOLEAN_YES_COLOR, ratingColor } from '@shared/colors';
 import { addMonths } from '@shared/dates';
 import { MonthCalendar } from '../src/components/MonthCalendar';
-import { dayHighlight, monthGrid } from '../src/lib/calendar';
+import { YearCalendar } from '../src/components/YearCalendar';
+import { calendarLegend, dayHighlight, isValidYear, monthGrid, yearGrid } from '../src/lib/calendar';
 
 describe('monthGrid', () => {
   it('starts on the right weekday for months starting on every weekday', () => {
@@ -73,5 +74,75 @@ describe('MonthCalendar', () => {
     expect(day).toHaveAttribute('href', '/day/2026-12-03');
     expect(screen.getAllByRole('link')).toHaveLength(31);
     expect(screen.getByRole('list', { name: 'Legend' })).toHaveTextContent('YesNoNot recorded');
+  });
+});
+
+describe('yearGrid', () => {
+  it('has 31 rows of 12 months with only real dates', () => {
+    const rows = yearGrid('2026');
+    expect(rows).toHaveLength(31);
+    expect(rows.every((r) => r.length === 12)).toBe(true);
+    expect(rows.flat().filter(Boolean)).toHaveLength(365);
+    expect(rows[0]![0]).toBe('2026-01-01');
+    expect(rows[30]![11]).toBe('2026-12-31');
+    expect(rows[28]![1]).toBeNull(); // no 29 February in 2026
+    expect(rows[30]![3]).toBeNull(); // no 31 April
+  });
+
+  it('includes 29 February in leap years', () => {
+    expect(yearGrid('2028')[28]![1]).toBe('2028-02-29');
+    expect(yearGrid('2028').flat().filter(Boolean)).toHaveLength(366);
+  });
+});
+
+describe('isValidYear', () => {
+  it('accepts four-digit years only', () => {
+    expect(isValidYear('2026')).toBe(true);
+    expect(isValidYear('26')).toBe(false);
+    expect(isValidYear('2026-01')).toBe(false);
+    expect(isValidYear(null)).toBe(false);
+  });
+});
+
+describe('calendarLegend', () => {
+  it('lists every rating step and not recorded', () => {
+    const items = calendarLegend({ type: 'rating', name: 'Mood', min: 1, max: 5 });
+    expect(items.map((i) => i.label)).toEqual(['1', '2', '3', '4', '5', 'Not recorded']);
+    expect(items[0]!.color).toBe(ratingColor(1, 1, 5));
+    expect(items[5]!.color).toBeNull();
+  });
+});
+
+describe('YearCalendar', () => {
+  it('renders one labelled square per day in the month calendar colours', () => {
+    const mode = { type: 'rating', name: 'Mood', min: 1, max: 10 } as const;
+    render(
+      <MemoryRouter>
+        <YearCalendar
+          year="2026"
+          today="2026-12-10"
+          trackingStart="2026-03-01"
+          mode={mode}
+          values={new Map([
+            ['2026-02-15', 3],
+            ['2026-05-04', 8],
+          ])}
+        />
+      </MemoryRouter>,
+    );
+    const links = screen.getAllByRole('link');
+    expect(links).toHaveLength(365);
+    const scored = screen.getByRole('link', { name: /May 4, 2026, Mood: 8$/ });
+    expect(scored).toHaveAttribute('href', '/day/2026-05-04');
+    expect(scored.style.background).not.toBe('');
+    expect(scored).toHaveClass('marked');
+    // Before the tracking start and in the future: no colour, even with a value.
+    const early = screen.getByRole('link', { name: /February 15, 2026, before tracking started$/ });
+    expect(early).not.toHaveClass('marked');
+    expect(early).toHaveClass('inactive');
+    expect(screen.getByRole('link', { name: /December 11, 2026, future$/ })).toHaveClass('inactive');
+    expect(screen.getByRole('link', { name: /June 1, 2026, Mood not recorded$/ })).not.toHaveClass('marked');
+    expect(screen.getByRole('columnheader', { name: /Jan/ })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Legend' })).toHaveTextContent('Not recorded');
   });
 });

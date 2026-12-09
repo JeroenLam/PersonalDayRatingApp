@@ -1380,6 +1380,86 @@ textarea {
   outline-offset: 2px;
 }
 
+.calendar-view {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  justify-self: center;
+}
+
+/* Year in Pixels: 12 month columns by 31 day rows of small squares. */
+.year-scroll {
+  overflow-x: auto;
+  /* Room for the today and hover outlines at the edges. */
+  padding: 3px;
+}
+
+.year-grid {
+  width: 100%;
+  min-width: 300px;
+  border-collapse: separate;
+  border-spacing: 2px;
+  table-layout: fixed;
+}
+
+.year-grid thead td {
+  width: 1.6rem;
+}
+
+.year-grid th {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.year-grid tbody th {
+  text-align: right;
+  padding-right: 4px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.year-grid td {
+  padding: 0;
+}
+
+.year-pixel {
+  display: block;
+  height: 18px;
+  border-radius: 3px;
+  background: var(--surface-2);
+}
+
+.year-pixel:hover {
+  outline: 2px solid var(--text-muted);
+}
+
+.year-pixel.inactive {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.year-pixel.today {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+:root[data-layout='phone'] .year-pixel {
+  height: 14px;
+  border-radius: 2px;
+}
+
+:root[data-layout='phone'] .year-grid {
+  border-spacing: 1px;
+}
+
+:root[data-layout='phone'] .year-grid th {
+  font-size: 0.6rem;
+}
+
 .legend {
   list-style: none;
   margin: 0;

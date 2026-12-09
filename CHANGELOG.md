@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Year in Pixels. On the Summary page, switch the calendar from *Month* to
+  *Year* to see the whole year at once: one small square per day (months
+  across, days down), coloured by the property chosen under *Highlight* with
+  the same colours and legend as the month calendar. Use the arrows to move
+  between years and tap a square to open that day. Days before you started
+  tracking and days still to come stay blank.
 - Yes/no properties are "no" unless you mark them yes. A tap marks yes, the
   next tap sets it back to no (no more separate "not recorded" state or red
   "no" look). On any day with something recorded, an untouched property counts

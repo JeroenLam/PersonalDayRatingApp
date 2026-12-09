@@ -119,6 +119,8 @@ The single user (the owner of the host) uses the app:
 | FR-S7 | For a **rating** property: the date is coloured on a scale from red (minimum) to green (maximum), one distinct colour per integer step. Days not recorded have no colour. A legend shows the scale. |
 | FR-S8 | The calendar can move between months. Days before the tracking start date and future days are shown without highlight. |
 | FR-S9 | Tapping a day opens its editor. |
+| FR-S10 | A Month/Year switch next to the calendar shows a **Year in Pixels** view: one small square per day of the selected year, with months as columns and days of the month as rows. It shares the property picker, colours (FR-S6, FR-S7, filled/missing) and legend with the month calendar. |
+| FR-S11 | The year view can move between years. Days before the tracking start date and future days are shown without colour; tapping a square opens that day's editor. Each square has an accessible label with its date and value. It fits a phone screen and works in light and dark theme. |
 
 ### 4.5 Access and security
 
