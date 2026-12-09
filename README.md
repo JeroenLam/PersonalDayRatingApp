@@ -3,7 +3,8 @@
 A self-hosted, single-user daily diary that runs in Docker and installs as a PWA
 on your phone. Track daily ratings (day score, sleep score), yes/no properties
 (was sick, worked from home) and free text (goals for tomorrow, reflection),
-each with its own Material Design icon. All data stays in a SQLite file on your
+each with its own Material Design icon, and set goals such as "exercise on 3
+days a week" with progress and streaks. All data stays in a SQLite file on your
 own server.
 
 See [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md), [`docs/PLAN.md`](docs/PLAN.md) and the [API reference](docs/API.md).
@@ -193,6 +194,24 @@ same option. Phones always use one column.
 in the editor, with a slider that shows the numbers of its scale. An empty
 slider reads *Not set*; slide or tap it to record a value. Ranges of more than
 11 values always use a slider.
+
+## Goals and streaks
+
+Settings → *Goals* sets targets for yes/no properties and ratings, for
+example *Did exercise on 3 days a week*, *Ate healthy every day* or
+*Day score ≥ 7 on 5 days a month*:
+
+- **Category:** any yes/no property (counts the days marked yes) or rating
+  (choose *At least* or *At most* and a value).
+- **How often:** every day, per week (Monday to Sunday) or per month, with the
+  number of days per week or month.
+
+The day page shows the progress of each goal in that day's week or month
+(e.g. "2/3 this week") and updates as you fill in the day. The summary page
+lists every goal with its progress, its current streak (weeks, months or days
+in a row that reached the target; the period still in progress does not break
+it) and its longest streak. Goals can be edited, archived (kept but hidden),
+restored and deleted. "Today" follows the time zone used for reminders.
 
 ## Reminders (notifications)
 

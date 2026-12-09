@@ -10,6 +10,7 @@ import { registerErrorHandler } from './errors';
 import { authRoutes } from './routes/auth';
 import { categoryRoutes } from './routes/categories';
 import { dayRoutes } from './routes/days';
+import { goalRoutes } from './routes/goals';
 import { groupRoutes } from './routes/groups';
 import { exportRoutes } from './routes/export';
 import { notificationRoutes } from './routes/notifications';
@@ -51,6 +52,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   app.get('/api/health', async () => ({ status: 'ok', version: APP_VERSION }));
   categoryRoutes(app, db);
   groupRoutes(app, db);
+  goalRoutes(app, db);
   dayRoutes(app, db);
   summaryRoutes(app, db);
   exportRoutes(app, db);

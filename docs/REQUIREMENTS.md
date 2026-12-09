@@ -120,6 +120,16 @@ The single user (the owner of the host) uses the app:
 | FR-S8 | The calendar can move between months. Days before the tracking start date and future days are shown without highlight. |
 | FR-S9 | Tapping a day opens its editor. |
 
+### Goals
+
+| ID | Requirement |
+|----|-------------|
+| FR-G1 | The user can create, edit, archive, restore and delete **goals** in Settings. A goal has a yes/no or rating category, a condition (yes for a yes/no property; rating at least or at most a value on its scale), a period (day, week or month), a target number of days per period (always 1 for a day) and an active flag (archived goals are kept but not tracked). Text categories cannot have goals. Deleting a category deletes its goals. |
+| FR-G2 | A day counts towards a goal when the condition holds for its recorded value (yes/no: marked yes). Weeks run from Monday to Sunday; months are calendar months. A period is met when at least the target number of its days count. |
+| FR-G3 | The day page shows the progress of each active goal in the period holding that day (e.g. "Exercise 2/3 this week"), updated as values are entered. Goals of archived categories are not shown. |
+| FR-G4 | The summary page shows an overview of active goals with this period's progress, the current streak (met periods in a row up to today; the period in progress counts once met and does not break the streak while not yet met) and the longest streak. |
+| FR-G5 | Progress and streaks are calculated on the server. "Today" is the date in the app's time zone (the one reminders use). |
+
 ### 4.5 Access and security
 
 | ID | Requirement |
@@ -238,6 +248,17 @@ entry_value(
   updated_at    TEXT NOT NULL,
   PRIMARY KEY (date, category_id)
 )
+
+goal(
+  id INTEGER PRIMARY KEY,
+  category_id  INTEGER NOT NULL REFERENCES category(id) ON DELETE CASCADE,
+  condition    TEXT NOT NULL,   -- 'yes' | 'atLeast' | 'atMost'
+  threshold    INTEGER,         -- rating goals only
+  target_count INTEGER NOT NULL,
+  period       TEXT NOT NULL,   -- 'day' | 'week' | 'month'
+  active       INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+)  -- FR-G1
 
 settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)
   -- keys: timezone, tracking_start_date, password_hash, password_source ('env' | 'app')

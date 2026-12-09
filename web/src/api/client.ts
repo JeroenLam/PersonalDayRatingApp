@@ -16,6 +16,7 @@ import type {
   SummaryResponse,
   ValuesResponse,
 } from '@shared/types';
+import type { Goal, GoalCreateInput, GoalProgressResponse, GoalUpdateInput } from '@shared/goals';
 import type { CategoryCreateInput, CategoryUpdateInput, ReminderCreateInput, ReminderUpdateInput } from '@shared/validation';
 
 /** Fired on any 401 so the app can show the login screen. */
@@ -130,4 +131,13 @@ export const api = {
   createReminder: (input: ReminderCreateInput) => request<Reminder>('POST', '/api/reminders', input),
   updateReminder: (id: number, input: ReminderUpdateInput) => request<Reminder>('PUT', `/api/reminders/${id}`, input),
   deleteReminder: (id: number) => request<void>('DELETE', `/api/reminders/${id}`),
+
+  // Goals
+  goals: () => request<Goal[]>('GET', '/api/goals'),
+  goalProgress: (date?: string) => request<GoalProgressResponse>('GET', `/api/goals/progress${qs({ date })}`),
+  createGoal: (input: GoalCreateInput) => request<Goal>('POST', '/api/goals', input),
+  updateGoal: (id: number, input: GoalUpdateInput) => request<Goal>('PATCH', `/api/goals/${id}`, input),
+  archiveGoal: (id: number) => request<Goal>('POST', `/api/goals/${id}/archive`),
+  restoreGoal: (id: number) => request<Goal>('POST', `/api/goals/${id}/restore`),
+  deleteGoal: (id: number) => request<void>('DELETE', `/api/goals/${id}`),
 };

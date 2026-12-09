@@ -1763,3 +1763,79 @@ textarea {
     grid-column: 1 / -1;
   }
 }
+
+/* ---------- Goals ---------- */
+.goals-card {
+  display: grid;
+  gap: 8px;
+}
+.day-goals {
+  margin: 0 0 12px;
+}
+.goal-list,
+.goal-settings-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.goal-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.goal-icon {
+  font-size: 1.4rem;
+  color: var(--text-muted);
+}
+.goal-row.met .goal-icon {
+  color: var(--yes);
+}
+.goal-text {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.goal-name {
+  font-weight: 600;
+}
+.goal-progress {
+  font-size: 0.9rem;
+}
+.goal-bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.goal-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+}
+.goal-row.met .goal-bar > span {
+  background: var(--yes);
+}
+.goal-card {
+  display: grid;
+  gap: 10px;
+}
+.goal-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.goal-card.archived .goal-name {
+  color: var(--text-muted);
+}
+.goal-form {
+  display: grid;
+  gap: 12px;
+}
+.goal-form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 12px;
+}

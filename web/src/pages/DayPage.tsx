@@ -5,6 +5,7 @@ import type { Category, DayResponse, EntryValue } from '@shared/types';
 import { api } from '../api/client';
 import { BooleanGrid } from '../components/BooleanToggle';
 import { CategoryField } from '../components/CategoryField';
+import { DayGoals } from '../components/GoalProgress';
 import { GroupCard } from '../components/GroupCard';
 import { buildDayLayout, loadCollapsed, saveCollapsed } from '../lib/dayLayout';
 import { Icon } from '../components/Icon';
@@ -162,6 +163,8 @@ export function DayPage() {
       )}
 
       {ready && <RequiredStatus categories={active} values={day.values} />}
+
+      {ready && <DayGoals date={date} values={day.values} />}
 
       {ready && sections.some((s) => s.type !== 'field') && (
         <p className="hint">Properties are “no” unless you tap them for yes. Tap again to undo.</p>
