@@ -133,6 +133,25 @@ group was.
 - `GET /api/days` lists days that have at least one value for an active category,
   newest first. Pass `nextBefore` as `before` to fetch the next page.
 
+## Search
+
+| Method and path | Query | Result |
+|-----------------|-------|--------|
+| `GET /api/search` | `?q=&categoryId=&from=&to=&offset=&limit=` | `{ query, total, results: [{ date, categoryId, snippet }], nextOffset }` |
+
+- Full-text search over the text values of active categories, newest first
+  (then in category order). `q` is required (at most 200 characters); every
+  word must match, case and accents are ignored, words match as prefixes, and
+  `"quoted text"` matches as a phrase. FTS5 operators in `q` have no special
+  meaning. A `q` without letters or digits returns no results.
+- `categoryId`, `from` and `to` narrow the search; `to` before `from` is a 400.
+- `limit` is 1–100 (default 20). Pass `nextOffset` as `offset` for the next
+  page; it is `null` on the last page. `total` counts all matches.
+- `snippet` is an excerpt of about 24 words around the match, as parts
+  `[{ text, match }]`; `match: true` marks the matching words. An excerpt that
+  does not start or end with the entry has `…` there. Clients render the parts
+  as text (no HTML).
+
 ## Export
 
 Both need a login, answer with `Content-Disposition: attachment;

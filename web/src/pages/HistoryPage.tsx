@@ -6,6 +6,7 @@ import type { Category, DaySummary } from '@shared/types';
 import { fieldTitle } from '@shared/fields';
 import { api } from '../api/client';
 import { Icon } from '../components/Icon';
+import { NoteSearchBox, NoteSearchResults, useNoteSearch } from '../components/NoteSearch';
 import { formatLongDate } from '../lib/format';
 import { useCategories } from '../state/categories';
 
@@ -21,6 +22,7 @@ export function HistoryPage() {
   const [nextBefore, setNextBefore] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const search = useNoteSearch({ from, to, categoryId });
 
   const query = useCallback(
     (before?: string) =>
@@ -70,6 +72,7 @@ export function HistoryPage() {
   return (
     <div className="page history-page">
       <h1>History</h1>
+      <NoteSearchBox search={search} />
       <form className="filters card" onSubmit={(e) => e.preventDefault()} aria-label="Filters">
         <label>
           <span>From</span>
@@ -105,27 +108,33 @@ export function HistoryPage() {
         )}
       </form>
 
-      {error && (
-        <p className="banner error" role="alert">
-          {error}
-        </p>
-      )}
-      {!loading && days.length === 0 && !error && (
-        <p className="empty">{filtered ? 'No days match these filters.' : 'No entries yet.'}</p>
-      )}
+      {search.active ? (
+        <NoteSearchResults search={search} />
+      ) : (
+        <>
+          {error && (
+            <p className="banner error" role="alert">
+              {error}
+            </p>
+          )}
+          {!loading && days.length === 0 && !error && (
+            <p className="empty">{filtered ? 'No days match these filters.' : 'No entries yet.'}</p>
+          )}
 
-      <ol className="history-list">
-        {days.map((d) => (
-          <li key={d.date}>
-            <HistoryDay day={d} active={active} all={all} />
-          </li>
-        ))}
-      </ol>
-      {loading && <p className="loading">Loading…</p>}
-      {nextBefore && !loading && (
-        <button type="button" className="button subtle load-more" onClick={() => void loadMore()}>
-          Load older days
-        </button>
+          <ol className="history-list">
+            {days.map((d) => (
+              <li key={d.date}>
+                <HistoryDay day={d} active={active} all={all} />
+              </li>
+            ))}
+          </ol>
+          {loading && <p className="loading">Loading…</p>}
+          {nextBefore && !loading && (
+            <button type="button" className="button subtle load-more" onClick={() => void loadMore()}>
+              Load older days
+            </button>
+          )}
+        </>
       )}
     </div>
   );

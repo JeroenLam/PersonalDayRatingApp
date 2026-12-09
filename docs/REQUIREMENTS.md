@@ -105,6 +105,8 @@ The single user (the owner of the host) uses the app:
 | FR-H3 | History can be filtered by date range and by category. |
 | FR-H4 | Rating categories can be plotted over time (line chart with a date range). Stage 8. |
 | FR-H5 | Averages per rating category over a selected period are shown. Stage 8. |
+| FR-H6 | History has a search box that finds text entries (any text category of an active category) containing all the words typed, ignoring case and accents ("cafe" finds "Café"). Words match as prefixes ("walk" finds "walking"); text in double quotes matches as a phrase. The History date range and category filters also apply. |
+| FR-H7 | Search results are listed newest first with date, category and a short snippet with the matching words highlighted; tapping a result opens that day. Results come in pages ("Load more results"); with no match the page says so. The query is kept in the address (`/history?q=`), so it is still there after going back from a day. |
 
 ### 4.4 Summary
 
@@ -242,6 +244,8 @@ entry_value(
 settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)
   -- keys: timezone, tracking_start_date, password_hash, password_source ('env' | 'app')
 schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)
+entry_search  -- FTS5 index (unicode61, diacritics removed) of every text_value
+              -- with its date and category_id; kept in sync by triggers on entry_value
 ```
 
 A boolean without a row is "no" on any day that has other values (FR-C4). The app now clears a boolean instead of storing `bool_value = 0`; such older rows also mean "no".

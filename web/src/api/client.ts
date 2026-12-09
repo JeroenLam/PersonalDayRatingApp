@@ -1,4 +1,5 @@
 import type { OrderItem } from '@shared/layout';
+import type { SearchResponse } from '@shared/search';
 import type {
   AuthStatus,
   Category,
@@ -110,6 +111,8 @@ export const api = {
     request<HistoryResponse>('GET', `/api/days${qs(q)}`),
   values: (categoryId: number, from: string, to: string) =>
     request<ValuesResponse>('GET', `/api/values${qs({ categoryId, from, to })}`),
+  search: (q: { q: string; categoryId?: number; from?: string; to?: string; offset?: number; limit?: number }) =>
+    request<SearchResponse>('GET', `/api/search${qs(q)}`),
 
   // Summary, settings, stats
   summary: (today: string) => request<SummaryResponse>('GET', `/api/summary${qs({ today })}`),

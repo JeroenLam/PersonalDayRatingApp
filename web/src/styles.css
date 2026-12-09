@@ -1243,6 +1243,74 @@ textarea {
   margin: 16px auto;
 }
 
+/* Note search (History page) */
+.note-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px 8px 8px 14px;
+}
+
+.note-search-icon {
+  font-size: 1.3rem;
+  color: var(--text-muted);
+}
+
+.note-search .input {
+  flex: 1;
+  min-width: 0;
+  font-size: 1rem;
+}
+
+.note-search .input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-status {
+  margin: 0 0 12px;
+  color: var(--text-muted);
+}
+
+.search-hit {
+  display: grid;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.search-hit:hover {
+  border-color: var(--primary);
+}
+
+.search-hit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.search-hit-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.search-hit-snippet {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.search-hit mark {
+  background: color-mix(in srgb, var(--focus) 35%, var(--surface));
+  color: var(--text);
+  font-weight: 600;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
 /* ---------- Summary and calendar ---------- */
 .summary-page {
   display: grid;
