@@ -1,4 +1,5 @@
 import type { BooleanStatsResponse } from '@shared/booleanStats';
+import type { InsightsResponse } from '@shared/insights';
 import type { OrderItem } from '@shared/layout';
 import type { SearchResponse } from '@shared/search';
 import type { PeriodReportResponse, ReportPeriod, WeekdayAveragesResponse } from '@shared/reports';
@@ -130,6 +131,8 @@ export const api = {
     request<WeekdayAveragesResponse>('GET', `/api/reports/weekdays${qs({ from, to })}`),
   periodReport: (period: ReportPeriod, date: string, today: string) =>
     request<PeriodReportResponse>('GET', `/api/reports/period${qs({ period, date, today })}`),
+  insights: (from: string | null, to: string) =>
+    request<InsightsResponse>('GET', `/api/insights${qs({ from, to })}`),
 
   // Notifications
   notifications: () => request<NotificationSettings>('GET', '/api/notifications'),

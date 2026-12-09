@@ -9,6 +9,7 @@ import { useToday } from '../lib/useToday';
 import { useCategories } from '../state/categories';
 import { BooleanStatsSection } from './trends/BooleanStatsSection';
 import { WeekdaySection } from './trends/WeekdaySection';
+import { InsightsSection } from './trends/InsightsSection';
 
 const PERIOD_LABEL: Record<number, string> = { 7: '7 days', 30: '30 days', 365: '1 year' };
 
@@ -145,6 +146,7 @@ export function TrendsPage() {
 
       <BooleanStatsSection from={from} to={to} />
       <WeekdaySection from={from} to={to} ratings={ratings} />
+      <InsightsSection />
     </div>
   );
 }

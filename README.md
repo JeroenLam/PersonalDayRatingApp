@@ -223,6 +223,20 @@ lowest day, how often each yes/no property was marked yes, and your best and
 worst day (by the average of all ratings, each relative to its own scale).
 Use the arrows to move to the previous or next period.
 
+## Insights
+
+The **Insights** section at the bottom of the Trends page shows which yes/no
+properties and ratings go together in your entries, for the last 30 or 90
+days, the last year or all time. For each rating and property it compares the
+average rating on days marked yes with days that are not, e.g. *"Sleep score
+averages 1.4 higher on days with "Did exercise""*, and lists the biggest
+higher and lower differences. Pairs of ratings that tend to go up and down
+together (or in opposite directions) are listed with their correlation.
+Only days with something recorded count, and a pair needs at least 5 days on
+each side; pairs with less data are left out and can be shown as uncertain.
+Going together does not mean one causes the other, and the app gives no
+medical interpretation.
+
 ## Reminders (notifications)
 
 Settings → Reminders sets daily notifications:

@@ -1941,6 +1941,32 @@ textarea {
 }
 .report-days,
 .report-properties {
+/* ---- Trends: insights ---- */
+.insights-card {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.insights-card h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.insights-card h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+.insights-note {
+  margin: 0;
+}
+.insights-period {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.insights-period .segmented label {
+  min-height: 44px;
+}
+.insights-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1983,4 +2009,21 @@ textarea {
   display: block;
   height: 100%;
   background: var(--yes);
+  gap: 6px;
+}
+.insights-list li {
+  display: grid;
+  gap: 2px;
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+.insights-uncertain summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  padding: 12px 0;
+}
+.insights-uncertain .insights-list {
+  margin-top: 8px;
 }

@@ -27,11 +27,11 @@ test('shows how often each yes/no property was yes', async ({ page, request }) =
   // A 7-day range spans one or two calendar weeks.
   expect([2, 3]).toContain(await rows.count());
 
-  await page.getByText('30 days', { exact: true }).click();
+  await page.getByRole('group', { name: 'Period', exact: true }).getByText('30 days', { exact: true }).click();
   await expect(page).toHaveURL(/range=30/);
   await expect(exercise).toContainText('Yes on 3 of 4 days');
   await expect(exercise).toContainText('75%');
 
-  await page.getByText('1 year', { exact: true }).click();
+  await page.getByRole('group', { name: 'Period', exact: true }).getByText('1 year', { exact: true }).click();
   await expect(exercise.getByRole('img')).toHaveAccessibleName(/yes days per month/);
 });

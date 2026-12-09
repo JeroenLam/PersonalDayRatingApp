@@ -112,6 +112,10 @@ The single user (the owner of the host) uses the app:
 | FR-H10 | A report page (Trends → *Reports*, `/reports`) summarises one week (Monday to Sunday), month or year: days filled in out of the days so far, and for each active rating its average, number of days, highest and lowest value with their dates. |
 | FR-H11 | The report lists, for each active yes/no property, the number of days marked yes out of the days filled in, and names the best and worst day: the day with the highest and lowest mean of its ratings, each scaled to its category's own range (the earliest day wins a tie). Both link to the day's editor. |
 | FR-H12 | The report moves to the previous or next period (not past the current one), can jump back to the current period, and keeps the selected period in the URL. |
+| FR-H13 | An **Insights** section on the Trends page has its own period: last 30 days, 90 days, 1 year or all time (default 90 days). Only days with anything recorded count; a yes/no property is "no" on those days unless marked yes (FR-C4). |
+| FR-H14 | For every active rating × yes/no property it shows the average rating on yes days and on no days, the difference and the number of days in each group. The largest positive and negative differences (up to 5 each, ranked by difference relative to the rating's scale) are listed in plain language, e.g. "Sleep score averages 1.4 higher on days with "Did exercise"". |
+| FR-H15 | For every pair of active ratings it shows the Pearson correlation over days with both values, phrased as "tend to go up and down together" or "tend to move in opposite directions" (up to 5 pairs; below 0.1 is not listed). |
+| FR-H16 | Pairs with fewer than 5 days in either group (rating pairs: fewer than 5 days with both) are not listed as findings; they are counted and can be opened as "uncertain". A note states that going together does not mean one causes the other and that this is no medical interpretation (see Out of scope). |
 
 ### 4.4 Summary
 
