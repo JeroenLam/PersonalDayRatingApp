@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- New **Insights** section on the Trends page: see which yes/no properties and
+  ratings go together, e.g. "Sleep score averages 1.4 higher on days with
+  "Did exercise"". Choose 30 days, 90 days, 1 year or all time; it lists the
+  biggest higher and lower differences (with the averages and number of days
+  on each side) and which ratings tend to move together. Pairs with fewer than
+  5 days on either side are left out and can be opened as "uncertain". A note
+  reminds you that going together does not mean one causes the other. API:
+  `GET /api/insights`.
+
 - Yes/no properties are "no" unless you mark them yes. A tap marks yes, the
   next tap sets it back to no (no more separate "not recorded" state or red
   "no" look). On any day with something recorded, an untouched property counts

@@ -1,3 +1,4 @@
+import type { InsightsResponse } from '@shared/insights';
 import type { OrderItem } from '@shared/layout';
 import type {
   AuthStatus,
@@ -117,6 +118,8 @@ export const api = {
   setTrackingStart: (date: string | null) =>
     request<SettingsResponse>('PUT', '/api/settings/tracking-start', { date }),
   stats: (today: string) => request<StatsResponse>('GET', `/api/stats${qs({ today })}`),
+  insights: (from: string | null, to: string) =>
+    request<InsightsResponse>('GET', `/api/insights${qs({ from, to })}`),
 
   // Notifications
   notifications: () => request<NotificationSettings>('GET', '/api/notifications'),

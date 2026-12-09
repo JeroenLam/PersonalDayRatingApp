@@ -211,6 +211,37 @@ are ignored, not counted as zero; `average` is rounded to two decimals and is
 }
 ```
 
+### Insights
+
+`GET /api/insights?from=YYYY-MM-DD&to=YYYY-MM-DD` compares active ratings with
+active yes/no properties and with each other over `from` to `to` (inclusive).
+`to` is required (the client's today); without `from` the period is all time
+(`from: null` in the result). `to` before `from` is a 400.
+
+Only days with anything recorded count (`days`). For each rating × property,
+`yes` holds the days marked yes and `no` the other recorded days (FR-C4), both
+limited to days with a value for the rating. `difference` is `yes.average -
+no.average` and `relativeDifference` the same as a share of the rating's scale
+(max − min); both are null when a group is empty. `enough` is true when both
+groups have at least `minDays` (5) days. For each pair of ratings,
+`correlation` is the Pearson coefficient over the `count` days with both values
+(null with fewer than 2 days or when a rating does not vary); `enough` needs
+`minDays` days and a coefficient. Averages and coefficients are rounded to two
+decimals. Both lists are sorted with `enough` pairs first, then by the size of
+`relativeDifference` or `correlation`.
+
+```json
+{
+  "from": "2026-01-01", "to": "2026-03-31", "minDays": 5, "days": 84,
+  "properties": [
+    { "ratingId": 2, "propertyId": 8,
+      "yes": { "count": 30, "average": 7.2 }, "no": { "count": 50, "average": 5.8 },
+      "difference": 1.4, "relativeDifference": 0.16, "enough": true }
+  ],
+  "ratings": [ { "aId": 1, "bId": 2, "count": 80, "correlation": 0.62, "enough": true } ]
+}
+```
+
 ## Reminders and notifications
 
 Reminders are sent by the server as Web Push messages (VAPID). The key pair is

@@ -7,6 +7,7 @@ import { TrendChart } from '../components/TrendChart';
 import { formatAverage, numericPoints, rangeDates, RANGE_OPTIONS, type TrendRange } from '../lib/trends';
 import { useToday } from '../lib/useToday';
 import { useCategories } from '../state/categories';
+import { InsightsSection } from './trends/InsightsSection';
 
 const PERIOD_LABEL: Record<number, string> = { 7: '7 days', 30: '30 days', 365: '1 year' };
 
@@ -135,6 +136,8 @@ export function TrendsPage() {
           </section>
         );
       })}
+
+      <InsightsSection />
     </div>
   );
 }

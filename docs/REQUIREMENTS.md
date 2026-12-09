@@ -105,6 +105,10 @@ The single user (the owner of the host) uses the app:
 | FR-H3 | History can be filtered by date range and by category. |
 | FR-H4 | Rating categories can be plotted over time (line chart with a date range). Stage 8. |
 | FR-H5 | Averages per rating category over a selected period are shown. Stage 8. |
+| FR-H6 | An **Insights** section on the Trends page has its own period: last 30 days, 90 days, 1 year or all time (default 90 days). Only days with anything recorded count; a yes/no property is "no" on those days unless marked yes (FR-C4). |
+| FR-H7 | For every active rating × yes/no property it shows the average rating on yes days and on no days, the difference and the number of days in each group. The largest positive and negative differences (up to 5 each, ranked by difference relative to the rating's scale) are listed in plain language, e.g. "Sleep score averages 1.4 higher on days with "Did exercise"". |
+| FR-H8 | For every pair of active ratings it shows the Pearson correlation over days with both values, phrased as "tend to go up and down together" or "tend to move in opposite directions" (up to 5 pairs; below 0.1 is not listed). |
+| FR-H9 | Pairs with fewer than 5 days in either group (rating pairs: fewer than 5 days with both) are not listed as findings; they are counted and can be opened as "uncertain". A note states that going together does not mean one causes the other and that this is no medical interpretation (see Out of scope). |
 
 ### 4.4 Summary
 
