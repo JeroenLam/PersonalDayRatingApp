@@ -147,4 +147,31 @@ export const migrations: Migration[] = [
     name: 'required categories',
     sql: `ALTER TABLE category ADD COLUMN required INTEGER NOT NULL DEFAULT 0 CHECK (required IN (0, 1));`,
   },
+  {
+    version: 7,
+    name: 'full-text search index on text entries',
+    // FTS5 index of every text value, kept in sync by triggers. unicode61 with
+    // remove_diacritics folds case and accents, so "cafe" finds "Café".
+    sql: `
+      CREATE VIRTUAL TABLE entry_search USING fts5(
+        body, date UNINDEXED, category_id UNINDEXED,
+        tokenize = 'unicode61 remove_diacritics 2'
+      );
+      INSERT INTO entry_search (body, date, category_id)
+        SELECT text_value, date, category_id FROM entry_value WHERE text_value IS NOT NULL;
+      CREATE TRIGGER entry_search_insert AFTER INSERT ON entry_value WHEN new.text_value IS NOT NULL BEGIN
+        INSERT INTO entry_search (body, date, category_id) VALUES (new.text_value, new.date, new.category_id);
+      END;
+      CREATE TRIGGER entry_search_update AFTER UPDATE ON entry_value
+        WHEN old.text_value IS NOT new.text_value OR old.date <> new.date OR old.category_id <> new.category_id
+      BEGIN
+        DELETE FROM entry_search WHERE date = old.date AND category_id = old.category_id;
+        INSERT INTO entry_search (body, date, category_id)
+          SELECT new.text_value, new.date, new.category_id WHERE new.text_value IS NOT NULL;
+      END;
+      CREATE TRIGGER entry_search_delete AFTER DELETE ON entry_value WHEN old.text_value IS NOT NULL BEGIN
+        DELETE FROM entry_search WHERE date = old.date AND category_id = old.category_id;
+      END;
+    `,
+  },
 ];

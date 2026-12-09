@@ -194,6 +194,16 @@ in the editor, with a slider that shows the numbers of its scale. An empty
 slider reads *Not set*; slide or tap it to record a value. Ranges of more than
 11 values always use a slider.
 
+## Search
+
+The search box at the top of History finds notes in any text category. Type
+one or more words: entries containing all of them are listed newest first with
+the date, the category and a snippet with the matches highlighted; tap one to
+open that day. Case and accents do not matter (*cafe* finds *Café*), words
+also match longer words (*walk* finds *walking*), and `"quoted words"` match as
+a phrase. The From, To and Category filters narrow the search. Clear the box to
+get the normal History list back.
+
 ## Reminders (notifications)
 
 Settings → Reminders sets daily notifications:

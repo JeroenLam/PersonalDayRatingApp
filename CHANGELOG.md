@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Search your notes. History has a search box that finds goals, reflections
+  and any other text entries containing the words you type, ignoring case and
+  accents (*cafe* finds *Café*); words also match longer words (*walk* finds
+  *walking*) and `"quoted words"` match as a phrase. Results show the date,
+  category and a snippet with the matches highlighted; tap one to open the day.
+  The date and category filters also apply. Existing notes are indexed
+  automatically on the first start after updating. API: `GET /api/search`.
 - Yes/no properties are "no" unless you mark them yes. A tap marks yes, the
   next tap sets it back to no (no more separate "not recorded" state or red
   "no" look). On any day with something recorded, an untouched property counts
