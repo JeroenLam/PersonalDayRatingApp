@@ -174,4 +174,23 @@ export const migrations: Migration[] = [
       END;
     `,
   },
+  {
+    version: 8,
+    name: 'goals',
+    sql: `
+      CREATE TABLE goal (
+        id           INTEGER PRIMARY KEY,
+        category_id  INTEGER NOT NULL REFERENCES category(id) ON DELETE CASCADE,
+        condition    TEXT NOT NULL CHECK (condition IN ('yes', 'atLeast', 'atMost')),
+        threshold    INTEGER,
+        target_count INTEGER NOT NULL CHECK (target_count >= 1),
+        period       TEXT NOT NULL CHECK (period IN ('day', 'week', 'month')),
+        active       INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+        created_at   TEXT NOT NULL,
+        updated_at   TEXT NOT NULL,
+        CHECK (condition = 'yes' OR threshold IS NOT NULL)
+      );
+      CREATE INDEX goal_category ON goal (category_id);
+    `,
+  },
 ];

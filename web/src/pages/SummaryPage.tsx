@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { addMonths, firstOfMonth, isValidDate, isValidMonth, lastOfMonth, monthOf } from '@shared/dates';
 import type { RecordedValue, SummaryResponse } from '@shared/types';
 import { api } from '../api/client';
+import { GoalsOverview } from '../components/GoalProgress';
 import { Icon } from '../components/Icon';
 import { MonthCalendar } from '../components/MonthCalendar';
 import { YearCalendar } from '../components/YearCalendar';
@@ -296,6 +297,8 @@ export function SummaryPage() {
           <YearCalendar year={year} today={today} trackingStart={calendarStart} mode={mode} values={values} />
         )}
       </section>
+
+      <GoalsOverview />
     </div>
   );
 }

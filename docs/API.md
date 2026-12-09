@@ -114,6 +114,42 @@ whole level to `PUT /api/order`: every top-level item, or every category of
 one group. New items, categories moved to another group and restored
 categories are placed last. Deleting a group puts its categories where the
 group was.
+## Goals
+
+A goal: `{ "id": 1, "categoryId": 8, "condition": "yes", "threshold": null, "targetCount": 3, "period": "week", "active": true, "createdAt": "...", "updatedAt": "..." }`.
+
+- `condition`: `yes` for a yes/no property (counts days marked yes);
+  `atLeast` or `atMost` with a `threshold` on the rating's scale for a rating
+  (counts days with a value ≥ or ≤ the threshold). Text categories cannot have
+  goals (400).
+- `period`: `day`, `week` (Monday to Sunday) or `month` (calendar month).
+  `targetCount` is the number of days per period the condition must hold
+  (1–7 for a week, 1–31 for a month); for `day` it is always 1.
+- `active: false` means archived: kept but not tracked or shown. Deleting a
+  category deletes its goals.
+
+| Method and path | Body / query | Result |
+|-----------------|--------------|--------|
+| `GET /api/goals` | | All goals, archived ones included, oldest first |
+| `POST /api/goals` | `{ categoryId, condition, threshold?, targetCount, period, active? }` | 201 with the goal |
+| `PATCH /api/goals/:id` | any of the fields above (at least one) | The updated goal |
+| `POST /api/goals/:id/archive` | | The goal, `active: false` |
+| `POST /api/goals/:id/restore` | | The goal, `active: true` |
+| `DELETE /api/goals/:id` | | `204` |
+| `GET /api/goals/progress` | `?date=YYYY-MM-DD` (optional, default today) | `{ today, date, goals: GoalProgress[] }` |
+
+`GoalProgress` is
+`{ goal, periodStart, periodEnd, count, target, met, currentStreak, longestStreak }`
+for every active goal of an active category: `count` is the number of days
+in the period holding `date` on which the condition holds, and `met` is
+`count >= target`. `today` is the date in the app's time zone (the one
+reminders use, `PUT /api/notifications/time-zone`). Streaks count periods in a
+row that reached the target, up to the period holding today: the period in
+progress adds to `currentStreak` once met, and while not yet met it does not
+break the streak. Progress and streaks are worked out from the recorded
+values with the goal's current settings, so editing a goal also changes its
+past.
+
 ## Days and values
 
 | Method and path | Body / query | Result |

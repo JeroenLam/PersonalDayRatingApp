@@ -49,6 +49,13 @@
   printout has no menus or buttons, is black on white also in dark mode and
   fits A4 and Letter. It shows only your data, no interpretation. API:
   `GET /api/print-report`.
+- Goals and streaks. Settings → *Goals* sets targets for yes/no properties
+  and ratings, such as "Did exercise on 3 days a week", "Ate healthy every
+  day" or "Day score ≥ 7 on 5 days a month" (per day, per week from Monday to
+  Sunday, or per month). The day page shows how far you are in that day's
+  period ("2/3 this week"), and the summary page lists all goals with their
+  current and longest streak. Goals can be edited, archived, restored and
+  deleted. API: `/api/goals` and `GET /api/goals/progress`.
 
 - Yes/no properties are "no" unless you mark them yes. A tap marks yes, the
   next tap sets it back to no (no more separate "not recorded" state or red

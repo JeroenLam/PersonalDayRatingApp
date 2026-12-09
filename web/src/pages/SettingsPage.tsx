@@ -2,6 +2,7 @@ import { APP_VERSION } from '@shared/version';
 import { AppearanceSection } from './settings/AppearanceSection';
 import { CategoryTreeSection } from './settings/CategoryTreeSection';
 import { DataSection } from './settings/DataSection';
+import { GoalsSection } from './settings/GoalsSection';
 import { RemindersSection } from './settings/RemindersSection';
 import { SecuritySection } from './settings/SecuritySection';
 
@@ -10,6 +11,7 @@ export function SettingsPage() {
     <div className="page settings-page">
       <h1>Settings</h1>
       <CategoryTreeSection />
+      <GoalsSection />
       <RemindersSection />
       <DataSection />
       <AppearanceSection />
