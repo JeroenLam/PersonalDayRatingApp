@@ -105,6 +105,10 @@ The single user (the owner of the host) uses the app:
 | FR-H3 | History can be filtered by date range and by category. |
 | FR-H4 | Rating categories can be plotted over time (line chart with a date range). Stage 8. |
 | FR-H5 | Averages per rating category over a selected period are shown. Stage 8. |
+| FR-H6 | Trends shows, per active rating category, the average for each weekday (Monday to Sunday) over the selected range as a bar chart, with the highest and lowest weekday named. Days without a value are left out, not counted as zero. |
+| FR-H7 | A report page (Trends → *Reports*, `/reports`) summarises one week (Monday to Sunday), month or year: days filled in out of the days so far, and for each active rating its average, number of days, highest and lowest value with their dates. |
+| FR-H8 | The report lists, for each active yes/no property, the number of days marked yes out of the days filled in, and names the best and worst day: the day with the highest and lowest mean of its ratings, each scaled to its category's own range (the earliest day wins a tie). Both link to the day's editor. |
+| FR-H9 | The report moves to the previous or next period (not past the current one), can jump back to the current period, and keeps the selected period in the URL. |
 
 ### 4.4 Summary
 

@@ -194,6 +194,19 @@ in the editor, with a slider that shows the numbers of its scale. An empty
 slider reads *Not set*; slide or tap it to record a value. Ranges of more than
 11 values always use a slider.
 
+## Trends and reports
+
+*Trends* plots each rating over 7 days, 30 days, a year or a custom range,
+with its averages. Below the charts, *Averages by weekday* shows a bar per
+weekday for each rating ("Mondays average 5.8") over the same range, and names
+the highest and lowest weekday.
+
+The *Reports* button on Trends opens a report for a week (Monday to Sunday),
+month or year: how many days you filled in, each rating's average, highest and
+lowest day, how often each yes/no property was marked yes, and your best and
+worst day (by the average of all ratings, each relative to its own scale).
+Use the arrows to move to the previous or next period.
+
 ## Reminders (notifications)
 
 Settings → Reminders sets daily notifications:

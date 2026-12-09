@@ -211,6 +211,62 @@ are ignored, not counted as zero; `average` is rounded to two decimals and is
 }
 ```
 
+### Weekday averages and period reports
+
+`GET /api/reports/weekdays?from=YYYY-MM-DD&to=YYYY-MM-DD` returns, per active
+rating category, the average for each weekday (`weekday` 0 = Monday … 6 =
+Sunday) in the range. Days without a value are ignored; `average` is rounded
+to two decimals and `null` for a weekday without values. `400` when `to` is
+before `from`.
+
+```json
+{
+  "from": "2026-11-10",
+  "to": "2026-12-09",
+  "categories": [
+    { "categoryId": 1, "weekdays": [
+      { "weekday": 0, "average": 5.8, "count": 4 },
+      { "weekday": 1, "average": null, "count": 0 }
+    ] }
+  ]
+}
+```
+
+(`weekdays` always has seven entries; shortened here.)
+
+`GET /api/reports/period?period=week|month|year&date=YYYY-MM-DD&today=YYYY-MM-DD`
+returns the report of the week (Monday to Sunday), month or year that contains
+`date`. `today` (optional) limits `countedDays` to the days up to and
+including today; without it every day of the period counts.
+
+- `filledDays`: days in the period with any recorded value.
+- `ratings`: per active rating category its `average` (two decimals, `null`
+  without values), `count`, and `highest` / `lowest` (`{ date, value }`, the
+  earliest day wins a tie, `null` without values).
+- `properties`: per active yes/no property the number of days marked yes
+  (`yesCount`); on the other filled-in days it counts as no.
+- `bestDay` / `worstDay`: the day with the highest / lowest `score`, the mean
+  of its ratings each scaled to 0..1 within its category's range, with the
+  rating values of that day; `null` when no day in the period has a rating.
+
+```json
+{
+  "period": "week",
+  "from": "2026-12-07",
+  "to": "2026-12-13",
+  "countedDays": 4,
+  "filledDays": 3,
+  "ratings": [
+    { "categoryId": 1, "average": 7.5, "count": 2,
+      "highest": { "date": "2026-12-08", "value": 9 },
+      "lowest": { "date": "2026-12-07", "value": 6 } }
+  ],
+  "properties": [{ "categoryId": 3, "yesCount": 2 }],
+  "bestDay": { "date": "2026-12-08", "score": 0.89, "values": { "1": 9 } },
+  "worstDay": { "date": "2026-12-07", "score": 0.56, "values": { "1": 6 } }
+}
+```
+
 ## Reminders and notifications
 
 Reminders are sent by the server as Web Push messages (VAPID). The key pair is

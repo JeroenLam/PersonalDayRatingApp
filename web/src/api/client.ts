@@ -1,4 +1,5 @@
 import type { OrderItem } from '@shared/layout';
+import type { PeriodReportResponse, ReportPeriod, WeekdayAveragesResponse } from '@shared/reports';
 import type {
   AuthStatus,
   Category,
@@ -117,6 +118,12 @@ export const api = {
   setTrackingStart: (date: string | null) =>
     request<SettingsResponse>('PUT', '/api/settings/tracking-start', { date }),
   stats: (today: string) => request<StatsResponse>('GET', `/api/stats${qs({ today })}`),
+
+  // Reports
+  weekdayAverages: (from: string, to: string) =>
+    request<WeekdayAveragesResponse>('GET', `/api/reports/weekdays${qs({ from, to })}`),
+  periodReport: (period: ReportPeriod, date: string, today: string) =>
+    request<PeriodReportResponse>('GET', `/api/reports/period${qs({ period, date, today })}`),
 
   // Notifications
   notifications: () => request<NotificationSettings>('GET', '/api/notifications'),

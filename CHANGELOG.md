@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Averages by weekday and period reports. Trends now shows, below the charts,
+  a bar chart per rating with its average for each weekday in the selected
+  range (e.g. "Highest on Saturday (7.2), lowest on Monday (5.1)"). The new
+  *Reports* button on Trends opens a week, month or year report: days filled
+  in, each rating's average with its highest and lowest day, how many days
+  each yes/no property was yes, and the best and worst day, each linking to
+  that day. Switch between Week, Month and Year and use the arrows to go to
+  the previous or next period.
 - Yes/no properties are "no" unless you mark them yes. A tap marks yes, the
   next tap sets it back to no (no more separate "not recorded" state or red
   "no" look). On any day with something recorded, an untouched property counts
