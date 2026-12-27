@@ -130,6 +130,36 @@ describe('RemindersSection', () => {
     await waitFor(() => expect(screen.getAllByRole('listitem', { name: /Reminder at/ })).toHaveLength(1));
   });
 
+  it('includes the goals of the day before, and inserts other fields', async () => {
+    categories.active = [{ id: 1, name: 'Goals for tomorrow', kind: 'text', required: false } as never];
+    render(<RemindersSection />);
+    const card = await screen.findByRole('listitem', { name: 'Reminder at 20:00' });
+    const toggle = within(card).getByLabelText('Include “Goals for tomorrow” from the day before');
+    const snippet =
+      "Good morning!\n{% if yesterday.Goals for tomorrow %}Yesterday's goals: {{ yesterday.Goals for tomorrow }}{% endif %}";
+
+    await userEvent.click(toggle);
+    expect(api.updateReminder).toHaveBeenLastCalledWith(1, { message: snippet });
+    expect(toggle).toBeChecked();
+    expect(within(card).getByLabelText('Message')).toHaveValue(snippet);
+    await userEvent.click(toggle);
+    expect(toggle).not.toBeChecked();
+    expect(within(card).getByLabelText('Message')).toHaveValue('');
+
+    await userEvent.selectOptions(within(card).getByLabelText('Insert a field'), 'today.Goals for tomorrow');
+    expect(within(card).getByLabelText('Message')).toHaveValue('{{ today.Goals for tomorrow }}');
+    categories.active = [];
+  });
+
+  it('keeps a broken message unsaved', async () => {
+    render(<RemindersSection />);
+    const card = await screen.findByRole('listitem', { name: 'Reminder at 20:00' });
+    await userEvent.type(within(card).getByLabelText('Message'), '{{{{ oops');
+    await userEvent.tab();
+    expect(within(card).getByRole('alert')).toHaveTextContent('A tag is not closed');
+    expect(api.updateReminder).not.toHaveBeenCalled();
+  });
+
   it('explains when push needs HTTPS', async () => {
     render(<RemindersSection />);
     // jsdom is not a secure context.

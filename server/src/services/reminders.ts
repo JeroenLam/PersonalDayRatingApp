@@ -4,6 +4,7 @@ import type { ReminderCreateInput, ReminderUpdateInput } from '@shared/validatio
 import { reminderCreateSchema, reminderUpdateSchema } from '@shared/validation';
 import { nowIso, type Db } from '../db/database';
 import { notFound } from '../errors';
+import { renderReminderMessage } from './reminderMessage';
 import { sendToAllDevices, type PushSender } from './push';
 import { getSetting, setSetting } from './settings';
 
@@ -164,7 +165,7 @@ export function dayIsComplete(db: Db, date: string): boolean {
 
 /** Reminder text, followed by the required categories still missing. */
 export function reminderBody(message: string | null, missing: string[]): string {
-  const base = message ?? DEFAULT_REMINDER_MESSAGE;
+  const base = message || DEFAULT_REMINDER_MESSAGE;
   return missing.length === 0 ? base : `${base}\nStill to fill in: ${missing.join(', ')}`;
 }
 
@@ -196,7 +197,8 @@ export async function runDueReminders(
       run.skippedFilled++;
       continue;
     }
-    const body = reminderBody(reminder.message, missingRequired(db, at.date));
+    const message = reminder.message && renderReminderMessage(db, reminder.message, at.date);
+    const body = reminderBody(message, missingRequired(db, at.date));
     const result = await sendToAllDevices(
       db,
       send,

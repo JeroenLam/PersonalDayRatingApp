@@ -187,6 +187,7 @@ The single user (the owner of the host) uses the app:
 | FR-N1 | The user can set any number of daily reminders, each with a time (HH:MM) and a frequency: every day, weekdays, weekend, or chosen weekdays. |
 | FR-N2 | A reminder can be limited to days that are not complete, can carry its own message, and can be switched off without deleting it. A day is complete when every required rating, text and tag list category has a value (a tag list: at least one tag); yes/no properties cannot be missing (FR-C4), so they are not required. With no required categories, a day is complete when anything is recorded. |
 | FR-N6 | Categories can be marked **required**. While required categories have no value for today, reminders sent to every registered device name them ("Still to fill in: …"), and the day editor marks required fields and lists the missing ones. Archived categories never count. |
+| FR-N7 | A reminder message can show diary values of the day or the day before through Jinja-like tags, and each reminder has a setting to include the previous day's goals. A broken template cannot be saved. |
 | FR-N3 | Reminders arrive as push notifications on every device the user turned them on for, also when the app is closed. Tapping one opens the app. |
 | FR-N4 | Reminder times follow the user's time zone. Each reminder is sent at most once a day; one missed during a restart is sent up to 15 minutes late. |
 | FR-N5 | Expired device subscriptions are removed automatically; the user can remove devices and send a test notification. |

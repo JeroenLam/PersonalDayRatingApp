@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DEFAULT_REMINDER_MESSAGE, REMINDER_MESSAGE_MAX } from '@shared/fields';
-import type { NotificationSettings, Reminder } from '@shared/types';
+import { fieldKey, fieldName, parseTemplate, templateError, templateRefs } from '@shared/template';
+import type { Category, NotificationSettings, Reminder } from '@shared/types';
 import type { ReminderUpdateInput } from '@shared/validation';
 import { api } from '../../api/client';
 import { Icon } from '../../components/Icon';
 import { weekdayNames } from '../../lib/format';
 import { useCategories } from '../../state/categories';
 import { currentSubscription, deviceLabel, pushSupport, subscribe, subscriptionKeys } from '../../lib/push';
+import { addGoals, goalsCategory, includesGoals, removeGoals } from '../../lib/reminderTemplate';
 import { daysFor, FREQUENCIES, frequencyOf, toggleDay, type Frequency } from '../../lib/reminders';
 
 const DEVICE_KEY = 'diary:push-device-id';
@@ -124,7 +126,6 @@ function ReminderCard({
   const frequency = frequencyOf(reminder.days);
   const [custom, setCustom] = useState(frequency === 'custom');
   const [time, setTime] = useState(reminder.time);
-  const [message, setMessage] = useState(reminder.message ?? '');
   const names = weekdayNames();
   const shownFrequency: Frequency = custom ? 'custom' : frequency;
 
@@ -190,24 +191,101 @@ function ReminderCard({
         />{' '}
         Only if the day is not complete
       </label>
-      <div className="form-row">
-        <label htmlFor={`${id}-message`}>Message</label>
-        <input
-          id={`${id}-message`}
-          className="input"
-          maxLength={REMINDER_MESSAGE_MAX}
-          placeholder={DEFAULT_REMINDER_MESSAGE}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          onBlur={() => message !== (reminder.message ?? '') && onChange({ message: message || null })}
-        />
-      </div>
+      <MessageEditor id={`${id}-message`} saved={reminder.message} onSave={(message) => onChange({ message })} />
       <div className="button-row">
         <button type="button" className="button subtle danger-text" onClick={onDelete}>
           <Icon name="mdi-delete-outline" /> Delete reminder
         </button>
       </div>
     </li>
+  );
+}
+
+/** The message and what of the diary it shows. Saved on leaving the field. */
+function MessageEditor({
+  id,
+  saved,
+  onSave,
+}: {
+  id: string;
+  saved: string | null;
+  onSave: (message: string | null) => void;
+}) {
+  const { active } = useCategories();
+  const [message, setMessage] = useState(saved ?? '');
+  const goals = goalsCategory(active);
+  const syntaxError = templateError(message);
+  const error =
+    syntaxError ?? (message.length > REMINDER_MESSAGE_MAX ? `At most ${REMINDER_MESSAGE_MAX} characters` : null);
+  const known = new Set(active.map((c: Category) => fieldKey(c.name)));
+  const unknown = syntaxError
+    ? []
+    : [...new Set(templateRefs(parseTemplate(message)).map((r) => r.field))].filter((f) => !known.has(fieldKey(f)));
+
+  const save = (next: string) => {
+    setMessage(next);
+    const tooLong = next.length > REMINDER_MESSAGE_MAX;
+    if (!tooLong && !templateError(next) && next !== (saved ?? '')) onSave(next || null);
+  };
+
+  return (
+    <>
+      {goals && (
+        <label className="checkbox-row">
+          <input
+            type="checkbox"
+            checked={includesGoals(message, goals.name)}
+            disabled={!!syntaxError}
+            onChange={(e) => save((e.target.checked ? addGoals : removeGoals)(message, goals.name))}
+          />{' '}
+          Include “{goals.name}” from the day before
+        </label>
+      )}
+      <div className="form-row">
+        <label htmlFor={id}>Message</label>
+        <textarea
+          id={id}
+          className="input"
+          rows={3}
+          maxLength={REMINDER_MESSAGE_MAX}
+          placeholder={DEFAULT_REMINDER_MESSAGE}
+          value={message}
+          aria-invalid={!!error}
+          onChange={(e) => setMessage(e.target.value)}
+          onBlur={() => save(message)}
+        />
+      </div>
+      {error && (
+        <p className="banner error" role="alert">
+          {error}. The message is not saved yet.
+        </p>
+      )}
+      {unknown.length > 0 && <p className="muted small">No category is called: {unknown.join(', ')}.</p>}
+      {active.length > 0 && (
+        <div className="form-row">
+          <label htmlFor={`${id}-field`}>Insert a field</label>
+          <select
+            id={`${id}-field`}
+            className="input"
+            value=""
+            onChange={(e) => save(`${message}${message && !/\s$/.test(message) ? ' ' : ''}{{ ${e.target.value} }}`)}
+          >
+            <option value="" disabled>
+              Choose…
+            </option>
+            {(['yesterday', 'today'] as const).map((day) => (
+              <optgroup key={day} label={day === 'today' ? 'From today' : 'From the day before'}>
+                {active.map((c) => (
+                  <option key={c.name} value={`${day}.${fieldName(c.name)}`}>
+                    {c.name} ({day === 'today' ? 'today' : 'day before'})
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </div>
+      )}
+    </>
   );
 }
 

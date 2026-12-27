@@ -506,6 +506,20 @@ generated on first start and stored in the database; exports do not include it.
 | `PUT /api/reminders/:id` | any of the fields above | `Reminder` |
 | `DELETE /api/reminders/:id` | | `204` |
 
+`message` (at most 500 characters) is a template:
+
+| Tag | Result |
+|---|---|
+| `{{ Day score }}` or `{{ today.day_score }}` | today's value |
+| `{{ yesterday.Goals for tomorrow }}` | the value of the day before |
+| `{{ Sleep score \| default("-") }}` | the given text when there is no value |
+| `{% if yesterday.Goals for tomorrow %}…{% endif %}` | the part in between only when there is a value |
+
+Categories are matched by name, ignoring case, spacing and punctuation.
+Unknown and empty fields render as nothing; if the whole message renders
+empty, the default text is used. Long values are shortened. A template that
+cannot be parsed is rejected with `400`.
+
 `Reminder` is `{ id, time: "HH:MM", days: number[], onlyIfNotFilled, message, enabled, createdAt, updatedAt }`
 with `days` 0 = Monday … 6 = Sunday (default all seven). `PushDevice` is
 `{ id, label, createdAt, lastSuccessAt }`; endpoints and keys are never returned.

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CATEGORY_KINDS, RATING_STYLES, type Category, type CategoryKind, type EntryValue } from './types';
 import { isValidDate } from './dates';
+import { templateError } from './template';
 import { TAG_COLOR_NAMES } from './colors';
 import { NAME_MAX, PLACEHOLDER_MAX, TEXT_MAX, RATING_DEFAULT_MIN, RATING_DEFAULT_MAX, RATING_LIMIT, PASSWORD_MIN, DEFAULT_PASSWORD, ICON_RE, REMINDER_MESSAGE_MAX, GROUP_NAME_MAX, TAG_NAME_MAX, TAG_OPTIONS_MAX } from './fields';
 
@@ -171,14 +172,20 @@ const daysSchema = z
   .max(7)
   .transform((days) => [...new Set(days)].sort((a, b) => a - b));
 
+const reminderMessageSchema = z
+  .string()
+  .trim()
+  .max(REMINDER_MESSAGE_MAX)
+  .superRefine((message, ctx) => {
+    const error = templateError(message);
+    if (error) ctx.addIssue({ code: 'custom', message: error });
+  });
+
 export const reminderCreateSchema = z.object({
   time: timeOfDaySchema,
   days: daysSchema.default([0, 1, 2, 3, 4, 5, 6]),
   onlyIfNotFilled: z.boolean().default(false),
-  message: z
-    .string()
-    .trim()
-    .max(REMINDER_MESSAGE_MAX)
+  message: reminderMessageSchema
     .nullable()
     .optional()
     .transform((m) => (m ? m : null)),
@@ -190,10 +197,7 @@ export const reminderUpdateSchema = z.object({
   time: timeOfDaySchema.optional(),
   days: daysSchema.optional(),
   onlyIfNotFilled: z.boolean().optional(),
-  message: z
-    .string()
-    .trim()
-    .max(REMINDER_MESSAGE_MAX)
+  message: reminderMessageSchema
     .nullable()
     .optional()
     .transform((m) => (m === undefined ? undefined : m || null)),

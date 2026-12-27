@@ -28,7 +28,7 @@ export function fieldTitle(category: Category, all: readonly Category[]): string
   return category.name;
 }
 
-export const REMINDER_MESSAGE_MAX = 120;
+export const REMINDER_MESSAGE_MAX = 500;
 export const DEFAULT_REMINDER_MESSAGE = 'How was your day? Take a minute to fill in your diary.';
 export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 export const WEEKDAYS = [0, 1, 2, 3, 4] as const;

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Reminder } from '@shared/types';
 import { PushFailure, type NotificationPayload, type PushSender, type PushTarget } from '../src/services/push';
 import { isDue, localMoment, missingRequired, reminderBody, runDueReminders, setTimeZone } from '../src/services/reminders';
+import { FIELD_MAX, renderReminderMessage } from '../src/services/reminderMessage';
 import { createTestApp } from './helpers';
 
 /** A fake push service that records what it was asked to send. */
@@ -228,5 +229,51 @@ describe('runDueReminders', () => {
     await runDueReminders(db, fake.send, new Date('2026-03-04T09:00:00Z'));
     await call('PUT', `/api/reminders/${id}`, { time: '10:00' });
     expect((await runDueReminders(db, fake.send, new Date('2026-03-04T10:00:00Z'))).sent).toBe(1);
+  });
+});
+
+describe('reminder message templates', () => {
+  it('puts the goals of the day before into the morning notification', async () => {
+    const fake = fakeSender();
+    const { call, db } = await createTestApp({ pushSender: fake.send, seed: true });
+    setTimeZone(db, 'UTC');
+    await call('POST', '/api/notifications/devices', device(1));
+    const message =
+      'Good morning!\n{% if yesterday.Goals for tomorrow %}Goals: {{ yesterday.goals_for_tomorrow }}{% endif %}';
+    expect((await call('POST', '/api/reminders', { time: '08:00', message })).status).toBe(201);
+    const categories = (await call('GET', '/api/categories')).body as { id: number; name: string }[];
+    const goals = categories.find((c) => c.name === 'Goals for tomorrow')!.id;
+    await call('PUT', `/api/days/2026-03-03/values/${goals}`, { value: 'Go for a walk' });
+
+    await runDueReminders(db, fake.send, new Date('2026-03-04T08:00:00Z'));
+    await runDueReminders(db, fake.send, new Date('2026-03-05T08:00:00Z'));
+    expect(fake.sent.map((s) => s.payload.body)).toEqual(['Good morning!\nGoals: Go for a walk', 'Good morning!']);
+  });
+
+  it('formats every kind of value, with defaults and unknown fields', async () => {
+    const { call, db } = await createTestApp({ seed: true });
+    const categories = (await call('GET', '/api/categories')).body as { id: number; name: string }[];
+    const id = (name: string) => categories.find((c) => c.name === name)!.id;
+    const tags = (await call('POST', '/api/categories', { name: 'Mood', icon: 'mdi-tag', kind: 'tags', options: [{ name: 'Calm' }, { name: 'Glad' }] })).body;
+    await call('PUT', `/api/days/2026-03-04/values/${id('Day score')}`, { value: 7 });
+    await call('PUT', `/api/days/2026-03-04/values/${id('Was sick')}`, { value: true });
+    await call('PUT', `/api/days/2026-03-04/values/${tags.id}`, { value: tags.options.map((o: { id: number }) => o.id) });
+
+    const render = (t: string) => renderReminderMessage(db, t, '2026-03-04');
+    expect(render('{{ Day score }} {{ today.was_sick }} {{ Did exercise }} {{ Mood }}')).toBe('7 yes no Calm, Glad');
+    expect(render('{{ yesterday.Did exercise | default("?") }} {{ Sleep score | default(\'-\') }}[{{ nope }}]')).toBe('? -[]');
+    expect(render('a {{ broken')).toBe('a {{ broken');
+  });
+
+  it('shortens long values and rejects broken templates', async () => {
+    const { call, db } = await createTestApp({ seed: true });
+    const categories = (await call('GET', '/api/categories')).body as { id: number; name: string }[];
+    const goals = categories.find((c) => c.name === 'Goals for tomorrow')!.id;
+    await call('PUT', `/api/days/2026-03-04/values/${goals}`, { value: 'x'.repeat(5000) });
+    expect(renderReminderMessage(db, '{{ Goals for tomorrow }}', '2026-03-04')).toHaveLength(FIELD_MAX);
+
+    for (const message of ['{{ Day score', '{% if Day score %}', '{% endif %}', '{% for x %}', '{{ a | upper }}', '{{ }}']) {
+      expect((await call('POST', '/api/reminders', { time: '08:00', message })).status, message).toBe(400);
+    }
   });
 });

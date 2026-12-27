@@ -285,6 +285,14 @@ Settings → Reminders sets daily notifications:
   notifications on. The day page shows the same list at the top, and marks
   required fields with a red *.
 - **Message:** optional text instead of the default.
+- **Yesterday's goals:** tick *Include “Goals for tomorrow” from the day
+  before*, for example on a morning reminder, and the notification shows what
+  you wrote the evening before. The line is left out when you wrote nothing.
+- **Other fields:** *Insert a field* puts any category in the message, using
+  Jinja-like tags such as `{{ yesterday.Sleep score | default("-") }}` or
+  `{% if Day score %}Already rated{% endif %}` (see
+  [docs/API.md](docs/API.md#reminders-and-notifications)). What you include
+  is visible wherever the notification shows, such as your lock screen.
 
 Each device turns notifications on for itself with *Turn on notifications*
 (and can send a test). They arrive even when the app is closed.
@@ -297,8 +305,8 @@ What it needs:
 - **Outgoing internet access from the server** to the browsers' push services
   (`fcm.googleapis.com` for Chrome/Android, `web.push.apple.com` for Safari/iOS,
   `updates.push.services.mozilla.com` for Firefox). Notifications go through
-  these services; they contain only the reminder text, encrypted for your
-  device. Your phone does not need to reach your server to receive them.
+  these services; they contain only the reminder text (with any
+  diary fields you included), encrypted for your device. Your phone does not need to reach your server to receive them.
   If the server can only go out through a proxy, set `HTTPS_PROXY`.
 
 Times follow the time zone of the browser where you last opened the reminder

@@ -26,6 +26,12 @@ test('configures daily reminders in settings', async ({ page, request }) => {
     .poll(async () => (await (await request.get('/api/notifications')).json()).reminders[0])
     .toMatchObject({ time: '07:30', days: [1, 2, 3, 4, 5], message: 'Morning diary', onlyIfNotFilled: true });
 
+  const goals = card.getByLabel('Include “Goals for tomorrow” from the day before');
+  await goals.check();
+  await expect(card.getByLabel('Message')).toHaveValue(/^Morning diary\n\{% if yesterday\.Goals for tomorrow %\}/);
+  await goals.uncheck();
+  await expect(card.getByLabel('Message')).toHaveValue('Morning diary');
+
   await page.reload();
   const saved = page.getByRole('listitem', { name: 'Reminder at 07:30' });
   await expect(saved.getByLabel('Repeat')).toHaveValue('custom');

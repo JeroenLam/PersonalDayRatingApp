@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Yesterday's goals in your morning reminder. Each reminder has a setting
+  *Include “Goals for tomorrow” from the day before*. Reminder messages are
+  now templates that can show any category, e.g.
+  `{{ yesterday.Sleep score | default("-") }}`; *Insert a field* writes the
+  tag for you. Messages can be up to 500 characters and span several lines.
 - Search your notes. History has a search box that finds goals, reflections
   and any other text entries containing the words you type, ignoring case and
   accents (*cafe* finds *Café*); words also match longer words (*walk* finds
