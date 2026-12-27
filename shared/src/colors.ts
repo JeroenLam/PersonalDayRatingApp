@@ -30,6 +30,23 @@ export function booleanColor(value: boolean): string {
   return value ? BOOLEAN_YES_COLOR : BOOLEAN_NO_COLOR;
 }
 
+/**
+ * Black or white, whichever reads better on an `hsl(h s% l%)` colour. The
+ * better of the two always has a contrast of at least 4.5:1 (WCAG AA).
+ */
+export function textOn(color: string): '#000' | '#fff' {
+  const [h, s, l] = (color.match(/[\d.]+/g) ?? []).map(Number) as [number, number, number];
+  const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
+  const linear = (n: number) => {
+    const k = (n + h / 30) % 12;
+    const c = l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * linear(0) + 0.7152 * linear(8) + 0.0722 * linear(4);
+  // Equal contrast against black and white is at luminance 0.179.
+  return luminance > 0.179 ? '#000' : '#fff';
+}
+
 /** Colours a tag option can have; stored by name. */
 export const TAG_COLORS = {
   red: 'hsl(0 70% 52%)',

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { RecordedValue } from '@shared/types';
 import { calendarLegend, dayHighlight, monthGrid, type CalendarMode } from '../lib/calendar';
 import { formatLongDate, weekdayNames } from '../lib/format';
+import { textOn } from '@shared/colors';
 
 interface MonthCalendarProps {
   month: string;
@@ -42,7 +43,7 @@ export function MonthCalendar({ month, today, trackingStart, mode, values }: Mon
                       aria-label={`${formatLongDate(date)}, ${h.text}`}
                       title={h.text}
                     >
-                      <span className="calendar-circle" style={h.color ? { background: h.color } : undefined}>
+                      <span className="calendar-circle" style={h.color ? { background: h.color, color: textOn(h.color) } : undefined}>
                         {Number(date.slice(8))}
                       </span>
                     </Link>

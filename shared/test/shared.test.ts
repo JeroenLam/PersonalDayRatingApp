@@ -1,3 +1,4 @@
+import { textOn } from '../src/colors';
 import { describe, expect, it } from 'vitest';
 import {
   addDays,
@@ -113,5 +114,13 @@ describe('validation', () => {
     const reflection = cat({ id: 2, kind: 'text', name: 'Reflection', reflectsCategoryId: 1 });
     expect(fieldTitle(reflection, [goals, reflection])).toBe('Reflection Goals for tomorrow');
     expect(fieldTitle(goals, [goals, reflection])).toBe('Goals for tomorrow');
+  });
+});
+
+describe('textOn', () => {
+  it('picks black on light colours and white on dark ones', () => {
+    expect(textOn('hsl(58 65% 48%)')).toBe('#000');
+    expect(textOn('hsl(140 55% 42%)')).toBe('#000');
+    expect(textOn('hsl(270 55% 40%)')).toBe('#fff');
   });
 });
